@@ -52,8 +52,8 @@ function updateSitemap($fileName, $action = 'add') {
     $sitemap = @file_get_contents($sitemapPath);
     if ($sitemap === false || strlen($sitemap) < 100) return;
 
-    $locAr = 'https://alhumam.sa/pages/' . $fileName;
-    $locEn = 'https://alhumam.sa/en/' . $fileName;
+    $locAr = 'https://alhumam.com.sa/pages/' . $fileName;
+    $locEn = 'https://alhumam.com.sa/en/' . $fileName;
     $today = date('Y-m-d');
 
     if ($action === 'delete') {
@@ -751,14 +751,14 @@ try {
     <!-- End Google Tag Manager -->
     <title>' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . ' | شركة الهمام المتقدمة</title>
     <meta name="description" content="' . htmlspecialchars($excerpt_ar, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="canonical" href="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="en" href="https://alhumam.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="canonical" href="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="ar" href="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="en" href="https://alhumam.com.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="x-default" href="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
     <meta property="og:type" content="article">
     <meta property="og:title" content="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . ' | شركة الهمام المتقدمة">
     <meta property="og:description" content="' . htmlspecialchars($excerpt_ar, ENT_QUOTES, 'UTF-8') . '">
-    <meta property="og:url" content="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <meta property="og:url" content="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
     <meta property="og:site_name" content="شركة الهمام المتقدمة للمقاولات | Al Humam Advanced">
     <meta property="og:image" content="' . htmlspecialchars($image_path_relative, ENT_QUOTES, 'UTF-8') . '">
 </head>
@@ -862,7 +862,7 @@ try {
                     <h4 class="footer__heading" data-en="CONTACT" data-ar="معلومات الاتصال">معلومات الاتصال</h4>
                     <p class="footer__info" data-en="Riyadh, Kingdom of Saudi Arabia" data-ar="الرياض، المملكة العربية السعودية">الرياض، المملكة العربية السعودية</p>
                     <p class="footer__info"><a href="tel:+966555021200" dir="ltr">+966 55 502 1200</a></p>
-                    <p class="footer__info"><a href="mailto:info@alhumam.sa">info@alhumam.sa</a></p>
+                    <p class="footer__info"><a href="mailto:info@alhumam.com.sa">info@alhumam.com.sa</a></p>
                 </div>
             </div>
             <div class="footer__bottom">
@@ -902,14 +902,14 @@ try {
     <!-- End Google Tag Manager -->
     <title>' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . ' | Al Humam Advanced Contracting</title>
     <meta name="description" content="' . htmlspecialchars($excerpt_en, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="canonical" href="https://alhumam.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="en" href="https://alhumam.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
-    <link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="canonical" href="https://alhumam.com.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="ar" href="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="en" href="https://alhumam.com.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <link rel="alternate" hreflang="x-default" href="https://alhumam.com.sa/pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
     <meta property="og:type" content="article">
     <meta property="og:title" content="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . ' | Al Humam Advanced Contracting">
     <meta property="og:description" content="' . htmlspecialchars($excerpt_en, ENT_QUOTES, 'UTF-8') . '">
-    <meta property="og:url" content="https://alhumam.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
+    <meta property="og:url" content="https://alhumam.com.sa/en/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '">
     <meta property="og:site_name" content="Al Humam Advanced Contracting Co.">
     <meta property="og:image" content="' . htmlspecialchars($image_path_relative, ENT_QUOTES, 'UTF-8') . '">
 </head>
@@ -1013,7 +1013,7 @@ try {
                     <h4 class="footer__heading" data-en="CONTACT" data-ar="معلومات الاتصال">CONTACT</h4>
                     <p class="footer__info" data-en="Riyadh, Kingdom of Saudi Arabia" data-ar="الرياض، المملكة العربية السعودية">Riyadh, Kingdom of Saudi Arabia</p>
                     <p class="footer__info"><a href="tel:+966555021200" dir="ltr">+966 55 502 1200</a></p>
-                    <p class="footer__info"><a href="mailto:info@alhumam.sa">info@alhumam.sa</a></p>
+                    <p class="footer__info"><a href="mailto:info@alhumam.com.sa">info@alhumam.com.sa</a></p>
                 </div>
             </div>
             <div class="footer__bottom">

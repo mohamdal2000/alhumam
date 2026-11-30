@@ -24,7 +24,7 @@ header("X-XSS-Protection: 1; mode=block");
 $configFile = __DIR__ . '/config.php';
 $config = file_exists($configFile) ? require $configFile : [
     'db' => ['host' => 'localhost', 'name' => 'alhumam_advanced', 'user' => 'root', 'pass' => '', 'charset' => 'utf8mb4'],
-    'mail' => ['admin_email' => 'info@alhumam.sa', 'sender_name' => 'Al Humam Advanced', 'sender_mail' => 'noreply@alhumam.sa'],
+    'mail' => ['admin_email' => 'info@alhumam.com.sa', 'sender_name' => 'Al Humam Advanced', 'sender_mail' => 'noreply@alhumam.com.sa'],
     'security' => ['min_submit_seconds' => 2.0, 'max_rate_per_hour' => 5, 'enable_db_logging' => true]
 ];
 
@@ -195,7 +195,7 @@ if (!empty($config['security']['enable_db_logging'])) {
 }
 
 // 10. Enterprise Mail Notification Dispatch (RFC-Compliant MIME Headers)
-$adminEmail = $config['mail']['admin_email'] ?? 'info@alhumam.sa';
+$adminEmail = $config['mail']['admin_email'] ?? 'info@alhumam.com.sa';
 $emailSubject = "=?UTF-8?B?" . base64_encode("طلب استشارة ومشروع جديد: " . $subject) . "?=";
 
 $emailBody = "شركة الهمام المتقدمة للمقاولات — إشعار استفسار جديد عبر البوابة الرقمية\n";

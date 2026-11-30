@@ -15,7 +15,7 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
 return [
     // Database Configuration (PDO)
     'db' => [
-        'host'    => getenv('DB_HOST') ?: 'sql301.ezyro.com,
+        'host'    => getenv('DB_HOST') ?: 'sql301.ezyro.com',
         'name'    => getenv('DB_NAME') ?: 'ezyro_43176902_alhumam',
         'user'    => getenv('DB_USER') ?: 'ezyro_43176902',
         'pass'    => getenv('DB_PASS') ?: 'Nero@7944874',
@@ -24,9 +24,9 @@ return [
 
     // Email Notification Configuration
     'mail' => [
-        'admin_email' => getenv('ADMIN_EMAIL') ?: 'info@alhumam.sa',
+        'admin_email' => getenv('ADMIN_EMAIL') ?: 'info@alhumam.com.sa',
         'sender_name' => 'شركة الهمام المتقدمة | Al Humam Advanced',
-        'sender_mail' => 'noreply@alhumam.sa',
+        'sender_mail' => 'noreply@alhumam.com.sa',
     ],
 
     // Security & Anti-Spam Tuning

@@ -283,8 +283,8 @@ function updateSitemap(fileName, action = 'add') {
   const sitemapPath = path.join(ROOT, 'sitemap.xml');
   if (!fs.existsSync(sitemapPath)) return;
   let sitemap = fs.readFileSync(sitemapPath, 'utf8');
-  const locAr = 'https://alhumam.sa/pages/' + fileName;
-  const locEn = 'https://alhumam.sa/en/' + fileName;
+  const locAr = 'https://alhumam.com.sa/pages/' + fileName;
+  const locEn = 'https://alhumam.com.sa/en/' + fileName;
   const today = new Date().toISOString().split('T')[0];
 
   if (action === 'delete') {
@@ -886,14 +886,14 @@ function generateArabicArticlePage({ fileName, title_ar, title_en, category_ar, 
     <!-- End Google Tag Manager -->
     <title>${escapeHtml(title_ar)} | شركة الهمام المتقدمة</title>
     <meta name="description" content="${escapeHtml(excerpt_ar)}">
-    <link rel="canonical" href="https://alhumam.sa/pages/${fileName}">
-    <link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/${fileName}">
-    <link rel="alternate" hreflang="en" href="https://alhumam.sa/en/${fileName}">
-    <link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/${fileName}">
+    <link rel="canonical" href="https://alhumam.com.sa/pages/${fileName}">
+    <link rel="alternate" hreflang="ar" href="https://alhumam.com.sa/pages/${fileName}">
+    <link rel="alternate" hreflang="en" href="https://alhumam.com.sa/en/${fileName}">
+    <link rel="alternate" hreflang="x-default" href="https://alhumam.com.sa/pages/${fileName}">
     <meta property="og:type" content="article">
     <meta property="og:title" content="${escapeHtml(title_ar)} | شركة الهمام المتقدمة">
     <meta property="og:description" content="${escapeHtml(excerpt_ar)}">
-    <meta property="og:url" content="https://alhumam.sa/pages/${fileName}">
+    <meta property="og:url" content="https://alhumam.com.sa/pages/${fileName}">
     <meta property="og:site_name" content="شركة الهمام المتقدمة للمقاولات | Al Humam Advanced">
     <meta property="og:image" content="${escapeHtml(image)}">
 </head>
@@ -1041,14 +1041,14 @@ function generateEnglishArticlePage({ fileName, title_ar, title_en, category_en,
     <!-- End Google Tag Manager -->
     <title>${escapeHtml(title_en)} | Al Humam Advanced Contracting</title>
     <meta name="description" content="${escapeHtml(excerpt_en)}">
-    <link rel="canonical" href="https://alhumam.sa/en/${fileName}">
-    <link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/${fileName}">
-    <link rel="alternate" hreflang="en" href="https://alhumam.sa/en/${fileName}">
-    <link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/${fileName}">
+    <link rel="canonical" href="https://alhumam.com.sa/en/${fileName}">
+    <link rel="alternate" hreflang="ar" href="https://alhumam.com.sa/pages/${fileName}">
+    <link rel="alternate" hreflang="en" href="https://alhumam.com.sa/en/${fileName}">
+    <link rel="alternate" hreflang="x-default" href="https://alhumam.com.sa/pages/${fileName}">
     <meta property="og:type" content="article">
     <meta property="og:title" content="${escapeHtml(title_en)} | Al Humam Advanced Contracting">
     <meta property="og:description" content="${escapeHtml(excerpt_en)}">
-    <meta property="og:url" content="https://alhumam.sa/en/${fileName}">
+    <meta property="og:url" content="https://alhumam.com.sa/en/${fileName}">
     <meta property="og:site_name" content="Al Humam Advanced Contracting">
     <meta property="og:image" content="${escapeHtml(image)}">
 </head>
@@ -2314,7 +2314,7 @@ const server = http.createServer((req, res) => {
       var text = textarea.value;
       var selected = text.substring(start, end);
       var defaultUrl = 'https://';
-      var url = prompt('أدخل رابط الموقع أو الصفحة (URL):\nمثال: https://alhumam.sa أو https://example.com أو projects.html', defaultUrl);
+      var url = prompt('أدخل رابط الموقع أو الصفحة (URL):\nمثال: https://alhumam.com.sa أو https://example.com أو projects.html', defaultUrl);
       if (!url || url.trim() === '' || url.trim() === 'https://') return;
       url = url.trim();
       var linkText = selected ? selected : 'نص الرابط هنا';

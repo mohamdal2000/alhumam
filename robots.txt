@@ -22,4 +22,4 @@ Disallow: /docs/
 Disallow: /send.php
 
 # Sitemap declaration
-Sitemap: https://alhumam.sa/sitemap.xml
+Sitemap: https://alhumam.com.sa/sitemap.xml
