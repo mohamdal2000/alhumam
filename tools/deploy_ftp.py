@@ -1,0 +1,109 @@
+import os
+import sys
+import ftplib
+
+FTP_HOST = "ftpupload.net"
+FTP_USER = os.environ.get("FTP_USER")
+FTP_PASS = os.environ.get("FTP_PASS")
+
+if not FTP_USER or not FTP_PASS:
+    print("ERROR: Missing FTP_USER or FTP_PASS environment variables.")
+    sys.exit(1)
+
+print(f"Connecting to {FTP_HOST} as {FTP_USER[:4]}***...")
+try:
+    ftp = ftplib.FTP(FTP_HOST, timeout=60)
+    ftp.login(FTP_USER, FTP_PASS)
+    print("FTP Login successful!")
+except Exception as e:
+    print(f"FTP Connection/Login failed: {e}")
+    sys.exit(1)
+
+# Navigate to htdocs
+base_dir = "/htdocs"
+try:
+    ftp.cwd(base_dir)
+except Exception:
+    try:
+        ftp.cwd("htdocs")
+        base_dir = "htdocs"
+    except Exception as e:
+        print(f"Cannot cwd to htdocs: {e}")
+        sys.exit(1)
+
+print(f"Remote base directory: {ftp.pwd()}")
+
+EXCLUDE_DIRS = {'.git', '.github', 'node_modules', '.gemini'}
+EXCLUDE_FILES = {'.gitignore', '.gitattributes', 'README.md', 'plamira-ltd.zip'}
+
+uploaded = 0
+errors = 0
+
+def ensure_remote_dir(path):
+    parts = path.strip('/').split('/')
+    current = base_dir
+    ftp.cwd(current)
+    for p in parts:
+        if not p:
+            continue
+        try:
+            ftp.cwd(p)
+        except ftplib.error_perm:
+            try:
+                ftp.mkd(p)
+                ftp.cwd(p)
+            except Exception as e:
+                pass
+
+for root, dirs, files in os.walk('.'):
+    # Filter directories in-place
+    dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS and not d.startswith('.')]
+
+    rel_dir = os.path.relpath(root, '.')
+    if rel_dir == '.':
+        remote_rel = ''
+    else:
+        remote_rel = rel_dir.replace('\\', '/')
+
+    if remote_rel:
+        ensure_remote_dir(remote_rel)
+    else:
+        ftp.cwd(base_dir)
+
+    for file in files:
+        if file in EXCLUDE_FILES or file.endswith('.zip') or file.endswith('.tmp'):
+            continue
+        
+        local_path = os.path.join(root, file)
+        local_size = os.path.getsize(local_path)
+        remote_filename = file
+        display_path = f"{remote_rel}/{file}" if remote_rel else file
+
+        # Skip upload if remote file already exists with identical size
+        try:
+            remote_size = ftp.size(remote_filename)
+            if remote_size == local_size:
+                continue
+        except Exception:
+            pass
+        
+        try:
+            with open(local_path, 'rb') as f:
+                ftp.storbinary(f"STOR {remote_filename}", f)
+                print(f"  [OK] Uploaded: {display_path}")
+                uploaded += 1
+        except Exception as err:
+            print(f"  [ERROR] Failed to upload {display_path}: {err}")
+            errors += 1
+
+print("=" * 60)
+print(f"Deployment finished: {uploaded} files uploaded, {errors} errors.")
+print("=" * 60)
+
+try:
+    ftp.quit()
+except Exception:
+    ftp.close()
+
+if errors > 0 and uploaded == 0:
+    sys.exit(1)

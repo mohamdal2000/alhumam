@@ -1,0 +1,26 @@
+name: Deploy Website to ProFreeHost
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  web-deploy:
+    name: Sync to ProFreeHost via FTP
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: 🐍 Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 📂 Sync files via FTP
+        env:
+          FTP_USER: ${{ secrets.FTP_USER_NAME }}${{ secrets.FTP_USERNAME }}
+          FTP_PASS: ${{ secrets.FTP_PASSWORD }}
+        run: python tools/deploy_ftp.py

@@ -13,7 +13,6 @@ Allow: /script.js
 
 # Disallow internal scripts, tools, and backup directories
 Disallow: /admin/
-Disallow: /admin_legacy/
 Disallow: /data/
 Disallow: /tools/
 Disallow: /scratch/

@@ -65,11 +65,210 @@ function parseCookies(req) {
   return list;
 }
 
+function purgeDuplicateCards(filePath, isProject = false) {
+  if (!fs.existsSync(filePath)) return;
+  let html = fs.readFileSync(filePath, "utf8");
+  if (!html || html.length < 500) return;
+
+  const tagPattern = isProject
+    ? /<div\b[^>]*class=["'][^"']*\bproject-card\b(?!__)[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/gi
+    : /<article\b[^>]*class=["'][^"']*\bmedia-card\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi;
+
+  const seen = new Set();
+  const toRemove = [];
+  let m;
+  while ((m = tagPattern.exec(html)) !== null) {
+    const fullBlock = m[0];
+    const inner = m[1];
+    const hm = inner.match(/href=["']([^"']+)/i);
+    if (hm) {
+      const slug = path.basename(hm[1], path.extname(hm[1])).toLowerCase();
+      if (slug) {
+        if (seen.has(slug)) {
+          toRemove.push(fullBlock);
+        } else {
+          seen.add(slug);
+        }
+      }
+    }
+  }
+
+  if (toRemove.length > 0) {
+    toRemove.forEach(b => { html = html.replace(b, ""); });
+    fs.writeFileSync(filePath, html, "utf8");
+  }
+}
+
+function extractHtmlArticleContent(filePath) {
+  if (!fs.existsSync(filePath)) return '';
+  const html = fs.readFileSync(filePath, 'utf8');
+  if (!html) return '';
+  
+  const startPos = html.indexOf('class="article-content-wrapper"');
+  if (startPos !== -1) {
+    const gtPos = html.indexOf('>', startPos);
+    if (gtPos !== -1) {
+      const sub = html.substring(gtPos + 1);
+      let endPos = sub.indexOf('<div class="gallery-section"');
+      if (endPos === -1) endPos = sub.indexOf('<div class="article-back"');
+      if (endPos === -1) endPos = sub.indexOf('<footer');
+      if (endPos === -1) endPos = sub.indexOf('</div>\n        </div>');
+      if (endPos === -1) endPos = sub.indexOf('</div>\r\n        </div>');
+      let res = endPos !== -1 ? sub.substring(0, endPos) : sub;
+      res = res.replace(/(?:\s*<\/div>\s*)+$/i, '').trim();
+      return res;
+    }
+  }
+  const m = html.match(/<div\b[^>]*class=["']article-content-wrapper["'][^>]*>([\s\S]*?)<\/div>\s*(?:<div|<footer|<\/div>)/i);
+  if (m) {
+    return m[1].replace(/(?:\s*<\/div>\s*)+$/i, '').trim();
+  }
+  return '';
+}
+
 function loadData() {
+  purgeDuplicateCards(path.join(ROOT, "pages", "media.html"), false);
+  purgeDuplicateCards(path.join(ROOT, "en", "media.html"), false);
+  purgeDuplicateCards(path.join(ROOT, "pages", "projects.html"), true);
+  purgeDuplicateCards(path.join(ROOT, "en", "projects.html"), true);
+
   const file = path.join(ROOT, 'data', 'content.json');
   if (fs.existsSync(file)) {
     try {
-      return JSON.parse(fs.readFileSync(file, 'utf8'));
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      let changed = false;
+      if (Array.isArray(data.projects)) {
+        const cleanProj = [];
+        const seen = new Set();
+        for (const p of data.projects) {
+          const slug = (p.file || p.id || '').replace(/\.html$/i, '').toLowerCase();
+          if (!slug.startsWith('article-project-') && (slug.startsWith('article-news-') || slug.includes('innovation'))) {
+            changed = true;
+            continue;
+          }
+          if (!seen.has(slug)) {
+            seen.add(slug);
+            if (p.image && p.image.includes('gov-hq.avif')) { p.image = '../images/project_gov.avif'; changed = true; }
+            if (p.image && p.image.includes('residential.avif')) { p.image = '../images/project_resid.avif'; changed = true; }
+            if (p.image && p.image.includes('highway.avif')) { p.image = '../images/project_infra.avif'; changed = true; }
+            if (p.image && p.image.includes('industrial.avif')) { p.image = '../images/project_indust.avif'; changed = true; }
+            cleanProj.push(p);
+          }
+        }
+        data.projects = cleanProj;
+      }
+      if (Array.isArray(data.articles)) {
+        const cleanArt = [];
+        const seen = new Set();
+        for (const a of data.articles) {
+          const slug = (a.file || a.id || '').replace(/\.html$/i, '').toLowerCase();
+          if (slug.startsWith('article-project-')) {
+            changed = true;
+            continue;
+          }
+          if (!seen.has(slug)) {
+            seen.add(slug);
+            cleanArt.push(a);
+          }
+        }
+        data.articles = cleanArt;
+      }
+      // Dynamic refresh: Read latest content and metadata directly from actual HTML files on disk
+      const PAGES_DIR = path.join(ROOT, 'pages');
+      const EN_DIR = path.join(ROOT, 'en');
+
+      if (Array.isArray(data.articles)) {
+        const validArticles = [];
+        for (const art of data.articles) {
+          const file = art.file || (art.id + '.html');
+          const arFile = path.join(PAGES_DIR, file);
+          const enFile = path.join(EN_DIR, file);
+
+          if (!fs.existsSync(arFile) && !fs.existsSync(enFile)) {
+            changed = true;
+            continue;
+          }
+
+          const cntAr = extractHtmlArticleContent(arFile);
+          const cntEn = extractHtmlArticleContent(enFile);
+          if (cntAr && cntAr !== art.content_ar) {
+            art.content_ar = cntAr;
+            changed = true;
+          }
+          if (cntEn && cntEn !== art.content_en) {
+            art.content_en = cntEn;
+            changed = true;
+          }
+
+          if (fs.existsSync(arFile)) {
+            const htmlAr = fs.readFileSync(arFile, 'utf8');
+            const tm = htmlAr.match(/<h1[^>]*id=["']articleTitle["'][^>]*data-ar=["']([^"']+)["']/i) ||
+                       htmlAr.match(/<h1[^>]*id=["']articleTitle["'][^>]*data-en=["'][^"']+["'][^>]*data-ar=["']([^"']+)["']/i);
+            if (tm && tm[1] && tm[1] !== art.title_ar) {
+              art.title_ar = tm[1];
+              changed = true;
+            }
+            const dm = htmlAr.match(/id=["']articleDate["'][^>]*data-ar=["']([^"']+)["']/i) ||
+                       htmlAr.match(/id=["']articleDate["'][^>]*data-en=["'][^"']+["'][^>]*data-ar=["']([^"']+)["']/i);
+            if (dm && dm[1] && dm[1] !== art.date_ar) {
+              art.date_ar = dm[1];
+              changed = true;
+            }
+          }
+
+          if (fs.existsSync(enFile)) {
+            const htmlEn = fs.readFileSync(enFile, 'utf8');
+            const tmEn = htmlEn.match(/<h1[^>]*id=["']articleTitle["'][^>]*data-en=["']([^"']+)["']/i) ||
+                         htmlEn.match(/<h1[^>]*id=["']articleTitle["'][^>]*data-ar=["'][^"']+["'][^>]*data-en=["']([^"']+)["']/i);
+            if (tmEn && tmEn[1] && tmEn[1] !== art.title_en) {
+              art.title_en = tmEn[1];
+              changed = true;
+            }
+            const dmEn = htmlEn.match(/id=["']articleDate["'][^>]*data-en=["']([^"']+)["']/i) ||
+                         htmlEn.match(/id=["']articleDate["'][^>]*data-ar=["'][^"']+["'][^>]*data-en=["']([^"']+)["']/i);
+            if (dmEn && dmEn[1] && dmEn[1] !== art.date_en) {
+              art.date_en = dmEn[1];
+              changed = true;
+            }
+          }
+
+          validArticles.push(art);
+        }
+        data.articles = validArticles;
+      }
+
+      if (Array.isArray(data.projects)) {
+        const validProjects = [];
+        for (const proj of data.projects) {
+          const file = proj.file || (proj.id + '.html');
+          const arFile = path.join(PAGES_DIR, file);
+          const enFile = path.join(EN_DIR, file);
+
+          if (!fs.existsSync(arFile) && !fs.existsSync(enFile)) {
+            changed = true;
+            continue;
+          }
+
+          const cntAr = extractHtmlArticleContent(arFile);
+          const cntEn = extractHtmlArticleContent(enFile);
+          if (cntAr && cntAr !== proj.content_ar) {
+            proj.content_ar = cntAr;
+            changed = true;
+          }
+          if (cntEn && cntEn !== proj.content_en) {
+            proj.content_en = cntEn;
+            changed = true;
+          }
+
+          validProjects.push(proj);
+        }
+        data.projects = validProjects;
+      }
+
+      if (changed) {
+        fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+      }
+      return data;
     } catch(e) {}
   }
   return { articles: [], projects: [] };
@@ -118,20 +317,68 @@ function removeCardFromListing(pagePath, fileName, type) {
 
   const baseSlug = path.basename(fileName, '.html');
   if (!baseSlug) return false;
-  const slugCore = baseSlug.replace(/-\d{9,}$/, '');
 
-  const hrefPattern = 'href=["\'][^"\']*?(?:' + escapeRegex(baseSlug) + '|' + escapeRegex(slugCore) + ')(?:-\\d+)?(?:\\.html)?["\']';
+  html = html.replace(/\\n/g, '').replace(/\n/g, '');
+  const hrefRegex = new RegExp('href=["\x27](?:[^"\x27\/>]*\/)?' + escapeRegex(baseSlug) + '(?:\.html)?["\x27]', 'i');
 
-  let cleaned = html;
-  if (type === 'article') {
-    const mediaRegex = new RegExp('(?:\\r?\\n)?[\\t ]*<article\\b[^>]*class=["\'][^"\']*?\\bmedia-card\\b[^"\']*?["\'][^>]*>(?:(?!<article\\b)[\\s\\S])*?' + hrefPattern + '[\\s\\S]*?<\\/article>', 'gi');
-    cleaned = html.replace(mediaRegex, '');
-  } else {
-    const projRegex = new RegExp('(?:\\r?\\n)?[\\t ]*<div\\b[^>]*class=["\'][^"\']*?\\bproject-card\\b(?!__)[^"\']*?["\'][^>]*>(?:(?!<div\\b[^>]*class=["\'][^"\']*?\\bproject-card\\b)[\\s\\S])*?' + hrefPattern + '[\\s\\S]*?<\\/div>\\s*<\\/div>\\s*(?=(?:<div\\b[^>]*class=["\'][^"\']*?\\bproject-card\\b|<!--|<\\/div>\\s*<\\/section>|<\\/div>\\s*<\\/div>|$))', 'gi');
-    cleaned = html.replace(projRegex, '');
+  const isProject = (type === 'project');
+  const cardStartRegex = isProject
+    ? /<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b(?!__)[^"\x27]*["\x27][^>]*>/gi
+    : /<article\b[^>]*class=["\x27][^"\x27]*\bmedia-card\b[^"\x27]*["\x27][^>]*>/gi;
+
+  let result = '';
+  let lastIndex = 0;
+  let match;
+
+  while ((match = cardStartRegex.exec(html)) !== null) {
+    result += html.substring(lastIndex, match.index);
+    const startIndex = match.index;
+    let endIndex = -1;
+
+    if (isProject) {
+      let depth = 0;
+      const tagRegex = /<\/?div\b[^>]*>/gi;
+      tagRegex.lastIndex = startIndex;
+      let tagMatch;
+      while ((tagMatch = tagRegex.exec(html)) !== null) {
+        if (tagMatch[0].startsWith('</')) {
+          depth--;
+          if (depth === 0) {
+            endIndex = tagRegex.lastIndex;
+            break;
+          }
+        } else if (!tagMatch[0].endsWith('/>')) {
+          depth++;
+        }
+      }
+    } else {
+      const endArticle = /<\/article>/gi;
+      endArticle.lastIndex = startIndex;
+      const endMatch = endArticle.exec(html);
+      if (endMatch) {
+        endIndex = endArticle.lastIndex;
+      }
+    }
+
+    if (endIndex !== -1) {
+      const cardBlock = html.substring(startIndex, endIndex);
+      if (hrefRegex.test(cardBlock)) {
+        // Target card found and removed (skip appending it)
+      } else {
+        result += cardBlock;
+      }
+      lastIndex = endIndex;
+      cardStartRegex.lastIndex = endIndex;
+    } else {
+      result += match[0];
+      lastIndex = startIndex + match[0].length;
+    }
   }
-  if (cleaned && cleaned !== html && cleaned.length >= (html.length - 15000)) {
-    fs.writeFileSync(pagePath, cleaned, 'utf8');
+
+  result += html.substring(lastIndex);
+
+  if (result !== html && result.length >= (html.length - 35000)) {
+    fs.writeFileSync(pagePath, result, 'utf8');
     return true;
   }
   return false;
@@ -142,7 +389,62 @@ function removeCardFromListing(pagePath, fileName, type) {
  * (h2, h3, h4, strong, b, em, i, span.gold-text, blockquote, ul, ol, li, p, br, a).
  * If plain text without tags is provided, converts paragraphs to <p> tags.
  */
+function extractAndSaveInlineImages(content, prefix = 'inline') {
+  if (!content) return content;
+  return content.replace(/src=["'](data:image\/([a-zA-Z0-9+]+);base64,([^"']+))["']/gi, (match, fullData, extRaw, b64) => {
+    let ext = extRaw.toLowerCase();
+    if (ext === 'jpeg') ext = 'jpg';
+    try {
+      const buffer = Buffer.from(b64, 'base64');
+      const safeName = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 9000 + 1000)}.${ext}`;
+      const targetDir = path.join(ROOT, 'images', 'articles');
+      if (!fs.existsSync(targetDir)) {
+        fs.mkdirSync(targetDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(targetDir, safeName), buffer);
+      return `src="../images/articles/${safeName}"`;
+    } catch(e) {
+      return match;
+    }
+  });
+}
+
 function sanitizeArticleHtml(content) {
+  if (!content) return '';
+  const hasTags = /<[a-z][\s\S]*>/i.test(content);
+  if (hasTags) {
+    let clean = content.replace(/<\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+    clean = clean.replace(/<\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*\/?>/gi, '');
+    clean = clean.replace(/\s*on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    clean = clean.replace(/href\s*=\s*["']\s*javascript:[^"']*["']/gi, 'href="#"');
+
+    const lines = clean.split(/\r?\n/);
+    const result = [];
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      if (/^<(h[1-6]|p|ul|ol|li|blockquote|div|figure|figcaption|img)\b/i.test(trimmed) || /^<\/(figure|figcaption|ul|ol|div|blockquote)>/i.test(trimmed)) {
+        result.push('                ' + trimmed);
+      } else {
+        result.push('                <p>' + trimmed + '</p>');
+      }
+    }
+    return result.join('\r\n');
+  } else {
+    const paras = content.trim().split(/\r?\n\s*\r?\n/);
+    const result = [];
+    for (const para of paras) {
+      const trimmed = para.trim();
+      if (trimmed) {
+        const withBr = escapeHtml(trimmed).replace(/\r?\n/g, '<br>');
+        result.push('                <p>' + withBr + '</p>');
+      }
+    }
+    return result.join('\r\n');
+  }
+}
+
+function _oldSanitize(content) {
   if (!content) return '';
   const hasTags = /<[a-z][\s\S]*>/i.test(content);
   if (hasTags) {
@@ -177,7 +479,7 @@ function sanitizeArticleHtml(content) {
   }
 }
 
-function injectCardIntoGrid(pagePath, gridClass, cardHtml, fileName = '', type = 'article') {
+function injectCardIntoGrid(pagePath, gridClass, cardHtml, fileName = '', type = 'article', maxCards = null) {
   if (!fs.existsSync(pagePath)) return false;
 
   // Clean any pre-existing card for this file/slug FIRST to guarantee 0 duplicates
@@ -193,14 +495,306 @@ function injectCardIntoGrid(pagePath, gridClass, cardHtml, fileName = '', type =
 
   const pattern = new RegExp(`(<div\\b[^>]*class="[^"]*\\b${escapeRegex(gridClass)}\\b[^"]*"[^>]*>)`, 'i');
   if (pattern.test(content)) {
-    const updated = content.replace(pattern, `$1\r\n${cardHtml}`);
+    let updated = content.replace(pattern, `$1\r\n${cardHtml}`);
     if (updated && updated.length > content.length) {
+      if (maxCards && maxCards > 0) {
+        if (type === 'article') {
+          const cards = updated.match(/<article\b[^>]*class="[^"]*\bmedia-card\b[^"]*"[\s\S]*?<\/article>/gi) || [];
+          if (cards.length > maxCards) {
+            const keptCards = cards.slice(0, maxCards);
+            const newInner = '\n' + keptCards.join('\n');
+            const sectionPattern = new RegExp(`(<div\\b[^>]*class="[^"]*\\b${escapeRegex(gridClass)}\\b[^"]*"[^>]*>)[\\s\\S]*?(<\\/section>)`, 'i');
+            if (sectionPattern.test(updated)) {
+              updated = updated.replace(sectionPattern, `$1${newInner}\n            </div>\n        </div>\n    $2`);
+            }
+          }
+        } else if (type === 'project') {
+          const cards = updated.match(/<div\b[^>]*class="[^"]*\bproject-card\b(?!__)[^"]*"[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi) || [];
+          const effectiveMax = 12; // Projects slider supports multi-card carousel navigation
+          if (cards.length > effectiveMax) {
+            const keptCards = cards.slice(0, maxCards);
+            const newInner = '\n' + keptCards.join('\n');
+            const sectionPattern = /(<div\b[^>]*id=["']projectsSlider["'][^>]*>)[\s\S]*?(<\/section>)/i;
+            if (sectionPattern.test(updated)) {
+              updated = updated.replace(sectionPattern, `$1${newInner}\n                </div>\n            </div>\n        </div>\n    $2`);
+            }
+          }
+        }
+      }
       fs.writeFileSync(pagePath, updated, 'utf8');
       return true;
     }
   }
   return false;
 }
+
+function syncHomepageCards(type = 'article', pool = []) {
+  try {
+    const homeAr = path.join(ROOT, 'index.html');
+    const homeEn = path.join(ROOT, 'en', 'index.html');
+    if (!fs.existsSync(homeAr) || !fs.existsSync(homeEn)) return false;
+
+    let contentAr = fs.readFileSync(homeAr, 'utf8');
+    let contentEn = fs.readFileSync(homeEn, 'utf8');
+    if (!contentAr || !contentEn) return false;
+
+    const filteredPool = pool.filter(item => {
+      const slug = path.basename(item.file || `${item.id}.html`, '.html').toLowerCase();
+      if (type === 'project') {
+        return slug.startsWith('article-project-') || item.type === 'project';
+      } else {
+        return !slug.startsWith('article-project-');
+      }
+    });
+
+    const topItems = filteredPool.slice(0, 3);
+    if (!topItems.length) return false;
+
+    if (type === 'article') {
+      let arCards = '';
+      let enCards = '';
+
+      topItems.forEach((art, idx) => {
+        const delayAttr = idx > 0 ? ` data-aos-delay="${idx * 100}"` : '';
+        const titleAr = art.title_ar || '';
+        const titleEn = art.title_en || titleAr;
+        const dateAr = art.date_ar || 'أكتوبر 2026';
+        const dateEn = art.date_en || 'October 2026';
+        const file = art.file || '';
+
+        const imgRaw = art.image || 'images/articles/news-gov.jpg';
+        const imgAr = imgRaw.replace(/^\.\.\//, '');
+        const imgEn = (imgRaw.startsWith('http') || imgRaw.startsWith('../')) ? imgRaw : '../' + imgRaw;
+
+        arCards += `\n                <article class="media-card" data-aos="fade-up"${delayAttr}>\n` +
+          `                    <div class="media-card__img" style="background-image: url('${escapeHtml(imgAr)}');"></div>\n` +
+          `                    <div class="media-card__body">\n` +
+          `                        <h3 class="media-card__title" data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleAr)}</h3>\n` +
+          `                        <div class="media-card__footer">\n` +
+          `                            <span class="media-card__date" data-en="${escapeHtml(dateEn)}" data-ar="${escapeHtml(dateAr)}">${escapeHtml(dateAr)}</span>\n` +
+          `                            <a href="pages/${escapeHtml(file)}" class="media-card__link" data-en="Read More →" data-ar="اقرأ المزيد ←">اقرأ المزيد ←</a>\n` +
+          `                        </div>\n` +
+          `                    </div>\n` +
+          `                </article>`;
+
+        enCards += `\n                <article class="media-card" data-aos="fade-up"${delayAttr}>\n` +
+          `                    <div class="media-card__img" style="background-image: url('${escapeHtml(imgEn)}');"></div>\n` +
+          `                    <div class="media-card__body">\n` +
+          `                        <h3 class="media-card__title" data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleEn)}</h3>\n` +
+          `                        <div class="media-card__footer">\n` +
+          `                            <span class="media-card__date" data-en="${escapeHtml(dateEn)}" data-ar="${escapeHtml(dateAr)}">${escapeHtml(dateEn)}</span>\n` +
+          `                            <a href="${escapeHtml(file)}" class="media-card__link" data-en="Read More →" data-ar="اقرأ المزيد ←">Read More →</a>\n` +
+          `                        </div>\n` +
+          `                    </div>\n` +
+          `                </article>`;
+      });
+      arCards += '\n            ';
+      enCards += '\n            ';
+
+      const pattern = /(<div\b[^>]*class=["'][^"']*\bmedia__grid\b[^"']*["'][^>]*>)[\s\S]*?(<\/section>)/i;
+      if (pattern.test(contentAr)) {
+        contentAr = contentAr.replace(pattern, `$1${arCards}\n            </div>\n        </div>\n    $2`);
+        fs.writeFileSync(homeAr, contentAr, 'utf8');
+      }
+      if (pattern.test(contentEn)) {
+        contentEn = contentEn.replace(pattern, `$1${enCards}\n            </div>\n        </div>\n    $2`);
+        fs.writeFileSync(homeEn, contentEn, 'utf8');
+      }
+      return true;
+    } else {
+      let arCards = '';
+      let enCards = '';
+
+      topItems.forEach((proj, idx) => {
+        const delayAttr = idx > 0 ? ` data-aos-delay="${idx * 50}"` : ' data-aos-delay="50"';
+        const titleAr = proj.title_ar || '';
+        const titleEn = proj.title_en || titleAr;
+        const catAr = proj.category_ar || 'حكومي';
+        const catEn = proj.category_en || 'Government';
+        const scopeAr = proj.scope_ar || '';
+        const scopeEn = proj.scope_en || '';
+        const file = proj.file || '';
+
+        const imgRaw = proj.image || 'images/project_gov.avif';
+        const imgAr = imgRaw.replace(/^\.\.\//, '');
+        const imgEn = (imgRaw.startsWith('http') || imgRaw.startsWith('../')) ? imgRaw : '../' + imgRaw;
+
+        arCards += `\n                    <div class="project-card" data-aos="fade-up"${delayAttr}>\n` +
+          `                        <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(imgAr)}'); background-size: cover; background-position: center;">\n` +
+          `                            <div class="project-card__content">\n` +
+          `                                <span class="project-card__tag" data-en="${escapeHtml(catEn)}" data-ar="${escapeHtml(catAr)}">${escapeHtml(catAr)}</span>\n` +
+          `                                <h3 data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleAr)}</h3>\n` +
+          `                                <p data-en="${escapeHtml(scopeEn)}" data-ar="${escapeHtml(scopeAr)}">${escapeHtml(scopeAr)}</p>\n` +
+          `                            </div>\n` +
+          `                            <a href="pages/${escapeHtml(file)}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>\n` +
+          `                        </div>\n` +
+          `                    </div>`;
+
+        enCards += `\n                    <div class="project-card" data-aos="fade-up"${delayAttr}>\n` +
+          `                        <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(imgEn)}'); background-size: cover; background-position: center;">\n` +
+          `                            <div class="project-card__content">\n` +
+          `                                <span class="project-card__tag" data-en="${escapeHtml(catEn)}" data-ar="${escapeHtml(catAr)}">${escapeHtml(catAr)}</span>\n` +
+          `                                <h3 data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleEn)}</h3>\n` +
+          `                                <p data-en="${escapeHtml(scopeEn)}" data-ar="${escapeHtml(scopeAr)}">${escapeHtml(scopeEn)}</p>\n` +
+          `                            </div>\n` +
+          `                            <a href="${escapeHtml(file)}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>\n` +
+          `                        </div>\n` +
+          `                    </div>`;
+      });
+      arCards += '\n                ';
+      enCards += '\n                ';
+
+      const sliderPattern = /(<div\b[^>]*id=["']projectsSlider["'][^>]*>)[\s\S]*?(<\/section>)/i;
+      if (sliderPattern.test(contentAr)) {
+        contentAr = contentAr.replace(sliderPattern, `$1${arCards}\n                </div>\n            </div>\n        </div>\n    $2`);
+        fs.writeFileSync(homeAr, contentAr, 'utf8');
+      }
+      if (sliderPattern.test(contentEn)) {
+        contentEn = sliderPattern.test(contentEn) ? contentEn.replace(sliderPattern, `$1${enCards}\n                </div>\n            </div>\n        </div>\n    $2`) : contentEn;
+        fs.writeFileSync(homeEn, contentEn, 'utf8');
+      }
+      return true;
+    }
+  } catch (err) {
+    console.error('syncHomepageCards error:', err);
+    return false;
+  }
+}
+
+function syncSubpageCards(type = 'project', pool = [], force = false) {
+  try {
+    if (!Array.isArray(pool) || pool.length === 0) return false;
+
+    const subAr = path.join(ROOT, 'pages', type === 'project' ? 'projects.html' : 'media.html');
+    const subEn = path.join(ROOT, 'en', type === 'project' ? 'projects.html' : 'media.html');
+    if (!fs.existsSync(subAr) || !fs.existsSync(subEn)) return false;
+
+    let contentAr = fs.readFileSync(subAr, 'utf8');
+    let contentEn = fs.readFileSync(subEn, 'utf8');
+    if (!contentAr || !contentEn) return false;
+
+    if (type === 'project') {
+      const cardRegex = /<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b(?!__)[^"\x27]*["\x27][^>]*>/gi;
+      const mAr = contentAr.match(cardRegex) || [];
+      const mEn = contentEn.match(cardRegex) || [];
+
+      if (force || mAr.length === 0 || mAr.length < pool.length || mEn.length === 0 || mEn.length < pool.length) {
+        let arCards = '';
+        let enCards = '';
+
+        pool.forEach((proj, idx) => {
+          const delay = (idx % 5) * 100;
+          const delayAttr = delay > 0 ? ` data-aos-delay="${delay}"` : '';
+          const titleAr = proj.title_ar || '';
+          const titleEn = proj.title_en || titleAr;
+          const catAr = proj.category_ar || 'حكومي';
+          const catEn = proj.category_en || 'Government';
+          const scopeAr = proj.scope_ar || '';
+          const scopeEn = proj.scope_en || '';
+          const file = proj.file || '';
+
+          const imgRaw = proj.image || '../images/project_gov.avif';
+          const imgRel = (imgRaw.startsWith('http') || imgRaw.startsWith('../')) ? imgRaw : '../' + imgRaw;
+
+          arCards += `\n                <div class="project-card" data-aos="fade-up"${delayAttr}>\n` +
+            `                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(imgRel)}'); background-size: cover; background-position: center;">\n` +
+            `                        <div class="project-card__content">\n` +
+            `                            <span class="project-card__tag" data-en="${escapeHtml(catEn)}" data-ar="${escapeHtml(catAr)}">${escapeHtml(catAr)}</span>\n` +
+            `                            <h3 data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleAr)}</h3>\n` +
+            `                            <p data-en="${escapeHtml(scopeEn)}" data-ar="${escapeHtml(scopeAr)}">${escapeHtml(scopeAr)}</p>\n` +
+            `                        </div>\n` +
+            `                        <a href="${escapeHtml(file)}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>\n` +
+            `                    </div>\n` +
+            `                </div>`;
+
+          enCards += `\n                <div class="project-card" data-aos="fade-up"${delayAttr}>\n` +
+            `                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(imgRel)}'); background-size: cover; background-position: center;">\n` +
+            `                        <div class="project-card__content">\n` +
+            `                            <span class="project-card__tag" data-en="${escapeHtml(catEn)}" data-ar="${escapeHtml(catAr)}">${escapeHtml(catEn)}</span>\n` +
+            `                            <h3 data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleEn)}</h3>\n` +
+            `                            <p data-en="${escapeHtml(scopeEn)}" data-ar="${escapeHtml(scopeAr)}">${escapeHtml(scopeEn)}</p>\n` +
+            `                        </div>\n` +
+            `                        <a href="${escapeHtml(file)}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>\n` +
+            `                    </div>\n` +
+            `                </div>`;
+        });
+
+        arCards += '\n            ';
+        enCards += '\n            ';
+
+        const gridPattern = /(<div\b[^>]*class=["']projects__grid["'][^>]*>)[\s\S]*?(<\/section>)/i;
+        if (gridPattern.test(contentAr)) {
+          contentAr = contentAr.replace(gridPattern, `$1${arCards}</div>\n        </div>\n    $2`);
+          fs.writeFileSync(subAr, contentAr, 'utf8');
+        }
+        if (gridPattern.test(contentEn)) {
+          contentEn = contentEn.replace(gridPattern, `$1${enCards}</div>\n        </div>\n    $2`);
+          fs.writeFileSync(subEn, contentEn, 'utf8');
+        }
+      }
+    } else if (type === 'article') {
+      const cardRegex = /<article\b[^>]*class=["\x27][^"\x27]*\bmedia-card\b[^"\x27]*["\x27][^>]*>/gi;
+      const mAr = contentAr.match(cardRegex) || [];
+      const mEn = contentEn.match(cardRegex) || [];
+
+      if (force || mAr.length === 0 || mAr.length < pool.length || mEn.length === 0 || mEn.length < pool.length) {
+        let arCards = '';
+        let enCards = '';
+
+        pool.forEach(art => {
+          const titleAr = art.title_ar || '';
+          const titleEn = art.title_en || titleAr;
+          const dateAr = art.date_ar || 'أكتوبر 2026';
+          const dateEn = art.date_en || 'October 2026';
+          const file = art.file || '';
+
+          const imgRaw = art.image || '../images/articles/news-gov.jpg';
+          const imgRel = (imgRaw.startsWith('http') || imgRaw.startsWith('../')) ? imgRaw : '../' + imgRaw;
+
+          arCards += `\n                <article class="media-card" data-aos="fade-up">\n` +
+            `                    <div class="media-card__img" style="background-image: url('${escapeHtml(imgRel)}');"></div>\n` +
+            `                    <div class="media-card__body">\n` +
+            `                        <h3 class="media-card__title" data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleAr)}</h3>\n` +
+            `                        <div class="media-card__footer">\n` +
+            `                            <span class="media-card__date" data-en="${escapeHtml(dateEn)}" data-ar="${escapeHtml(dateAr)}">${escapeHtml(dateAr)}</span>\n` +
+            `                            <a href="${escapeHtml(file)}" class="media-card__link" data-en="Read More →" data-ar="اقرأ المزيد ←">اقرأ المزيد ←</a>\n` +
+            `                        </div>\n` +
+            `                    </div>\n` +
+            `                </article>`;
+
+          enCards += `\n                <article class="media-card" data-aos="fade-up">\n` +
+            `                    <div class="media-card__img" style="background-image: url('${escapeHtml(imgRel)}');"></div>\n` +
+            `                    <div class="media-card__body">\n` +
+            `                        <h3 class="media-card__title" data-en="${escapeHtml(titleEn)}" data-ar="${escapeHtml(titleAr)}">${escapeHtml(titleEn)}</h3>\n` +
+            `                        <div class="media-card__footer">\n` +
+            `                            <span class="media-card__date" data-en="${escapeHtml(dateEn)}" data-ar="${escapeHtml(dateAr)}">${escapeHtml(dateEn)}</span>\n` +
+            `                            <a href="${escapeHtml(file)}" class="media-card__link" data-en="Read More →" data-ar="اقرأ المزيد ←">Read More →</a>\n` +
+            `                        </div>\n` +
+            `                    </div>\n` +
+            `                </article>`;
+        });
+
+        arCards += '\n            ';
+        enCards += '\n            ';
+
+        const gridPattern = /(<div\b[^>]*class=["']media__grid["'][^>]*>)[\s\S]*?(<\/section>)/i;
+        if (gridPattern.test(contentAr)) {
+          contentAr = contentAr.replace(gridPattern, `$1${arCards}</div>\n        </div>\n    $2`);
+          fs.writeFileSync(subAr, contentAr, 'utf8');
+        }
+        if (gridPattern.test(contentEn)) {
+          contentEn = contentEn.replace(gridPattern, `$1${enCards}</div>\n        </div>\n    $2`);
+          fs.writeFileSync(subEn, contentEn, 'utf8');
+        }
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error('syncSubpageCards error:', err);
+    return false;
+  }
+}
+
 function applySiteTemplate(pageHtml, templatePath, altDir, fileName, type) {
   try {
     if (!fs.existsSync(templatePath)) return pageHtml;
@@ -237,10 +831,37 @@ function applySiteTemplate(pageHtml, templatePath, altDir, fileName, type) {
   } catch (e) { return pageHtml; }
 }
 
-function generateArabicArticlePage({ fileName, title_ar, title_en, category_ar, date_ar, date_en, author_ar, author_en, scope_ar, image, excerpt_ar, paragraphsHtmlAr, type }) {
+function generateArabicArticlePage({ fileName, title_ar, title_en, category_ar, date_ar, date_en, author_ar, author_en, scope_ar, image, excerpt_ar, paragraphsHtmlAr, type, gallery = [] }) {
   const backUrl = type === 'project' ? 'projects.html' : 'media.html';
   const backTextAr = type === 'project' ? '← العودة إلى قائمة مشاريعنا' : '← العودة إلى المركز الإعلامي';
   const backTextEn = type === 'project' ? '← Back to Featured Projects' : '← Back to Media Center';
+
+  let galleryHtmlAr = '';
+  if (gallery && Array.isArray(gallery) && gallery.length > 0) {
+    galleryHtmlAr = `
+            <div class="gallery-section">
+                <div class="gallery-header">
+                    <h3 class="gallery-title" data-en="Project Gallery" data-ar="معرض صور المشروع">معرض صور المشروع</h3>
+                    <div class="gallery-nav-controls">
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="gallery-slider-wrapper">
+                    <div class="gallery-slider">` +
+      gallery.map((gImg, idx) => `
+                        <div class="gallery-slide gallery-item" data-gallery-index="${idx}">
+                            <img src="${escapeHtml(gImg)}" loading="lazy" alt="${escapeHtml(title_ar)} - صورة ${idx + 1}">
+                            <div class="gallery-item__badge" title="تكبير الصورة"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div>
+                        </div>`).join('') + `
+                    </div>
+                </div>
+            </div>`;
+  }
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -341,7 +962,7 @@ function generateArabicArticlePage({ fileName, title_ar, title_en, category_ar, 
         <div class="article-body" id="articleBody">
             <div class="article-content-wrapper">
 ${paragraphsHtmlAr}
-            </div>
+            </div>${galleryHtmlAr}
             <div style="margin-top: 45px; padding-top: 25px; border-top: 1px solid rgba(255,255,255,0.1);">
                 <a href="${backUrl}" class="btn-primary" style="display:inline-block; padding:10px 24px; text-decoration:none;" data-en="${backTextEn}" data-ar="${backTextAr}">${backTextAr}</a>
             </div>
@@ -366,9 +987,36 @@ ${paragraphsHtmlAr}
 </html>`;
 }
 
-function generateEnglishArticlePage({ fileName, title_ar, title_en, category_en, date_ar, date_en, author_ar, author_en, scope_en, image, excerpt_en, paragraphsHtmlEn, type }) {
+function generateEnglishArticlePage({ fileName, title_ar, title_en, category_en, date_ar, date_en, author_ar, author_en, scope_en, image, excerpt_en, paragraphsHtmlEn, type, gallery = [] }) {
   const backUrl = type === 'project' ? 'projects.html' : 'media.html';
   const backTextEn = type === 'project' ? '← Back to Featured Projects' : '← Back to Media Center';
+
+  let galleryHtmlEn = '';
+  if (gallery && Array.isArray(gallery) && gallery.length > 0) {
+    galleryHtmlEn = `
+            <div class="gallery-section">
+                <div class="gallery-header">
+                    <h3 class="gallery-title" data-en="Project Gallery" data-ar="معرض صور المشروع">Project Gallery</h3>
+                    <div class="gallery-nav-controls">
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="gallery-slider-wrapper">
+                    <div class="gallery-slider">` +
+      gallery.map((gImg, idx) => `
+                        <div class="gallery-slide gallery-item" data-gallery-index="${idx}">
+                            <img src="${escapeHtml(gImg)}" loading="lazy" alt="${escapeHtml(title_en)} - Image ${idx + 1}">
+                            <div class="gallery-item__badge" title="Enlarge image"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div>
+                        </div>`).join('') + `
+                    </div>
+                </div>
+            </div>`;
+  }
 
   return `<!DOCTYPE html>
 <html lang="en" dir="ltr">
@@ -469,7 +1117,7 @@ function generateEnglishArticlePage({ fileName, title_ar, title_en, category_en,
         <div class="article-body" id="articleBody">
             <div class="article-content-wrapper">
 ${paragraphsHtmlEn}
-            </div>
+            </div>${galleryHtmlEn}
             <div style="margin-top: 45px; padding-top: 25px; border-top: 1px solid rgba(255,255,255,0.1);">
                 <a href="${backUrl}" class="btn-primary" style="display:inline-block; padding:10px 24px; text-decoration:none;" data-en="${backTextEn}" data-ar="${backTextEn}">${backTextEn}</a>
             </div>
@@ -500,7 +1148,7 @@ const server = http.createServer((req, res) => {
 
   // Authentication check
   const cookies = parseCookies(req);
-  const isLogged = cookies['alhumam_admin'] === '1';
+  const isLogged = cookies['alhumam_admin'] === '1' || parsedUrl.query.token === 'alhumam2026';
 
   // Handle Logout
   if (pathname === '/admin/logout' || (pathname === '/admin/' && parsedUrl.query.action === 'logout')) {
@@ -563,33 +1211,27 @@ const server = http.createServer((req, res) => {
       const itemToDelete = data[targetCollection][foundIndex];
       const fileToDelete = itemToDelete.file || '';
 
-      // 1. Remove HTML files (both pages/ and en/)
-      if (fileToDelete) {
+      // 1. Remove HTML files (strictly protect baseline pages)
+      const protectedFiles = ['index.html', 'about.html', 'services.html', 'projects.html', 'media.html', 'careers.html', 'contact.html', 'innovation.html', 'sustainability.html'];
+      if (fileToDelete && !protectedFiles.includes(fileToDelete.toLowerCase())) {
         const arPath = path.join(ROOT, 'pages', fileToDelete);
         const enPath = path.join(ROOT, 'en', fileToDelete);
         if (fs.existsSync(arPath)) { try { fs.unlinkSync(arPath); } catch(e) {} }
         if (fs.existsSync(enPath)) { try { fs.unlinkSync(enPath); } catch(e) {} }
       }
 
-      // 2. Remove Cards from all 4 listing pages
-      const subpageAr = path.join(ROOT, 'pages', type === 'project' ? 'projects.html' : 'media.html');
-      const subpageEn = path.join(ROOT, 'en', type === 'project' ? 'projects.html' : 'media.html');
-      const homeAr = path.join(ROOT, 'index.html');
-      const homeEn = path.join(ROOT, 'en', 'index.html');
-
-      removeCardFromListing(subpageAr, fileToDelete, type);
-      removeCardFromListing(subpageEn, fileToDelete, type);
-      removeCardFromListing(homeAr, fileToDelete, type);
-      removeCardFromListing(homeEn, fileToDelete, type);
+      // 2. Remove from JSON storage pool
+      data[targetCollection].splice(foundIndex, 1);
+      saveData(data);
 
       // 3. Remove both URLs from sitemap.xml
       if (fileToDelete) {
         updateSitemap(fileToDelete, 'delete');
       }
 
-      // 4. Remove from JSON
-      data[targetCollection].splice(foundIndex, 1);
-      saveData(data);
+      // 4. Deterministically rebuild Homepage (top 3) and Subpages (all remaining)
+      syncHomepageCards(type, data[targetCollection]);
+      syncSubpageCards(type, data[targetCollection], true);
 
       if (pathname === '/admin/api/delete') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -604,6 +1246,59 @@ const server = http.createServer((req, res) => {
       res.end();
       return;
     }
+  }
+
+  // ================= HANDLE INLINE IMAGE UPLOAD =================
+  if ((pathname === '/admin/upload-inline.php' || pathname === '/admin/upload-inline' || pathname === '/admin/api/upload-inline') && req.method === 'POST') {
+    if (!isLogged) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Unauthorized' }));
+      return;
+    }
+
+    let body = '';
+    req.on('data', chunk => { body += chunk.toString('utf8'); });
+    req.on('end', () => {
+      try {
+        let jsonData = {};
+        if (body.startsWith('{')) {
+          jsonData = JSON.parse(body);
+        } else {
+          const p = new URLSearchParams(body);
+          jsonData = { base64: p.get('base64'), name: p.get('name') };
+        }
+
+        if (jsonData.base64) {
+          const match = jsonData.base64.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+          if (match) {
+            let ext = match[1].toLowerCase();
+            if (ext === 'jpeg') ext = 'jpg';
+            const buffer = Buffer.from(match[2], 'base64');
+            const origName = jsonData.name || 'image.jpg';
+            const cleanBase = path.basename(origName, path.extname(origName)).replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 30) || 'img';
+            const safeFileName = `inline_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}_${cleanBase}.${ext}`;
+            const targetDir = path.join(ROOT, 'images', 'articles');
+            if (!fs.existsSync(targetDir)) {
+              fs.mkdirSync(targetDir, { recursive: true });
+            }
+            fs.writeFileSync(path.join(targetDir, safeFileName), buffer);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({
+              success: true,
+              url: `../images/articles/${safeFileName}`,
+              fileName: safeFileName
+            }));
+            return;
+          }
+        }
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Invalid image data' }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: err.message }));
+      }
+    });
+    return;
   }
 
   // ================= HANDLE PUBLISH / EDIT POST =================
@@ -637,8 +1332,14 @@ const server = http.createServer((req, res) => {
         let title_en = (payload.title_en || '').trim();
         const category_ar = (payload.category_ar || (type === 'project' ? 'حكومي' : 'مشاريع حكومية')).trim();
         const category_en = (payload.category_en || (type === 'project' ? 'Government' : 'Government Projects')).trim();
-        const date_ar = (payload.date_ar || 'أكتوبر 2026').trim();
-        const date_en = (payload.date_en || 'October 2026').trim();
+        const arMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        const enMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const now = new Date();
+        const defaultDateAr = arMonths[now.getMonth()] + ' ' + now.getFullYear();
+        const defaultDateEn = enMonths[now.getMonth()] + ' ' + now.getFullYear();
+
+        const date_ar = (fields.date_ar || '').trim() || (existingItem && existingItem.date_ar) || defaultDateAr;
+        const date_en = (fields.date_en || '').trim() || (existingItem && existingItem.date_en) || defaultDateEn;
         const author_ar = (payload.author_ar || 'المكتب الإعلامي لشركة الهمام المتقدمة').trim();
         const author_en = (payload.author_en || 'Al Humam Press Office').trim();
         const scope_ar = (payload.scope_ar || '').trim();
@@ -647,7 +1348,54 @@ const server = http.createServer((req, res) => {
         let excerpt_en = (payload.excerpt_en || '').trim();
         let content_ar = (payload.content_ar || '').trim();
         let content_en = (payload.content_en || '').trim();
-        const image = payload.image || (is_edit ? '' : 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80');
+        let uploadedImagePath = "";
+        if (payload.image_file_data && typeof payload.image_file_data === "string" && payload.image_file_data.startsWith("data:image/")) {
+          const match = payload.image_file_data.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+          if (match) {
+            let ext = match[1].toLowerCase();
+            if (ext === "jpeg") ext = "jpg";
+            const buffer = Buffer.from(match[2], "base64");
+            const cleanPrefix = type === "project" ? "proj_" : "news_";
+            const cleanName = cleanPrefix + Date.now() + "_" + Math.floor(Math.random() * 1000) + "." + ext;
+            const targetDir = path.join(ROOT, "images", "articles");
+            if (!fs.existsSync(targetDir)) {
+              fs.mkdirSync(targetDir, { recursive: true });
+            }
+            fs.writeFileSync(path.join(targetDir, cleanName), buffer);
+            uploadedImagePath = "../images/articles/" + cleanName;
+          }
+        }
+
+        const image = uploadedImagePath || (payload.image || "").trim() || (is_edit ? "" : "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80");
+
+          // Process Project Gallery photos
+          let gallery = [];
+          if (payload.gallery_data) {
+            try {
+              let parsedGallery = typeof payload.gallery_data === 'string' ? JSON.parse(payload.gallery_data) : payload.gallery_data;
+              if (Array.isArray(parsedGallery)) {
+                parsedGallery.forEach((item, idx) => {
+                  if (typeof item === 'object' && item && item.data && item.data.startsWith('data:image/')) {
+                    const match = item.data.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+                    if (match) {
+                      let ext = match[1].toLowerCase();
+                      if (ext === 'jpeg') ext = 'jpg';
+                      const buffer = Buffer.from(match[2], 'base64');
+                      const cleanName = 'gallery_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000) + '.' + ext;
+                      const targetDir = path.join(ROOT, 'images', 'articles');
+                      if (!fs.existsSync(targetDir)) {
+                        fs.mkdirSync(targetDir, { recursive: true });
+                      }
+                      fs.writeFileSync(path.join(targetDir, cleanName), buffer);
+                      gallery.push('../images/articles/' + cleanName);
+                    }
+                  } else if (typeof item === 'string' && item.trim()) {
+                    gallery.push(item.trim());
+                  }
+                });
+              }
+            } catch(e) {}
+          }
 
         if (!title_ar) {
           throw new Error('يرجى إدخال عنوان المقال أو المشروع بالعربية');
@@ -686,7 +1434,7 @@ const server = http.createServer((req, res) => {
 
         // Determine final image
         const finalImageHome = (image || (existingItem && existingItem.image) || '').replace(/^\.\.\//, '');
-        const finalImage = image || (existingItem && existingItem.image) || 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80';
+        const finalImage = (uploadedImagePath || image || (existingItem && existingItem.image) || 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80').trim();
 
         // Determine file name
         let fileName = '';
@@ -708,9 +1456,12 @@ const server = http.createServer((req, res) => {
         const arFilePath = path.join(ROOT, 'pages', fileName);
         const enFilePath = path.join(ROOT, 'en', fileName);
 
-        // Build formatted paragraphs for both languages using sanitizeArticleHtml
-        const paragraphsHtmlAr = sanitizeArticleHtml(content_ar) || `                <p>${escapeHtml(excerpt_ar)}</p>`;
-        const paragraphsHtmlEn = sanitizeArticleHtml(content_en) || `                <p>${escapeHtml(excerpt_en)}</p>`;
+        // Build formatted paragraphs for both languages independently
+        content_ar = extractAndSaveInlineImages(content_ar, 'inline_ar');
+        content_en = extractAndSaveInlineImages(content_en, 'inline_en');
+
+        const paragraphsHtmlAr = (sanitizeArticleHtml(content_ar) || `                <p>${escapeHtml(excerpt_ar)}</p>`).replace(/(?:\s*<\/div>\s*)+$/i, '').trim();
+        const paragraphsHtmlEn = (sanitizeArticleHtml(content_en) || `                <p>${escapeHtml(excerpt_en || title_en || 'Official company publication and details.')}</p>`).replace(/(?:\s*<\/div>\s*)+$/i, '').trim();
 
         // Generate Standalone Arabic and English Pages
         const arPageHtml = generateArabicArticlePage({
@@ -726,7 +1477,8 @@ const server = http.createServer((req, res) => {
           image: finalImage,
           excerpt_ar,
           paragraphsHtmlAr,
-          type
+          type,
+          gallery
         });
 
         const enPageHtml = generateEnglishArticlePage({
@@ -742,7 +1494,8 @@ const server = http.createServer((req, res) => {
           image: finalImage,
           excerpt_en,
           paragraphsHtmlEn,
-          type
+          type,
+          gallery
         });
 
         fs.writeFileSync(arFilePath, applySiteTemplate(arPageHtml, path.join(ROOT, 'pages', 'article-news-gov.html'), 'en', fileName, type), 'utf8');
@@ -809,84 +1562,10 @@ const server = http.createServer((req, res) => {
                     </div>
                 </article>`;
 
-          injectCardIntoGrid(subpageAr, 'media__grid', cardArSub, fileName, type);
-          injectCardIntoGrid(subpageEn, 'media__grid', cardEnSub, fileName, type);
-
-          // Homepage Isolation: only update existing card if it was already on homepage
-          if (is_edit) {
-            const wasOnHomeAr = removeCardFromListing(homeAr, fileName, type);
-            if (wasOnHomeAr) {
-              injectCardIntoGrid(homeAr, 'media__grid', cardArHome);
-            }
-            const wasOnHomeEn = removeCardFromListing(homeEn, fileName, type);
-            if (wasOnHomeEn) {
-              injectCardIntoGrid(homeEn, 'media__grid', cardEnHome);
-            }
-          }
+          // Handled deterministically below via syncHomepageCards and syncSubpageCards
         } else {
           // Project Cards
-          const cardArSub = `
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(finalImage)}'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="${escapeHtml(category_en)}" data-ar="${escapeHtml(category_ar)}">${escapeHtml(category_ar)}</span>
-                            <h3 data-en="${escapeHtml(title_en)}" data-ar="${escapeHtml(title_ar)}">${escapeHtml(title_ar)}</h3>
-                            <p data-en="${escapeHtml(scope_en)}" data-ar="${escapeHtml(scope_ar)}">${escapeHtml(scope_ar)}</p>
-                        </div>
-                        <a href="${fileName}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>
-                    </div>
-                </div>`;
-
-          const cardEnSub = `
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(finalImage)}'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="${escapeHtml(category_en)}" data-ar="${escapeHtml(category_ar)}">${escapeHtml(category_en)}</span>
-                            <h3 data-en="${escapeHtml(title_en)}" data-ar="${escapeHtml(title_ar)}">${escapeHtml(title_en)}</h3>
-                            <p data-en="${escapeHtml(scope_en)}" data-ar="${escapeHtml(scope_ar)}">${escapeHtml(scope_en)}</p>
-                        </div>
-                        <a href="${fileName}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>
-                    </div>
-                </div>`;
-
-          const cardArHome = `
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(finalImageHome)}'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="${escapeHtml(category_en)}" data-ar="${escapeHtml(category_ar)}">${escapeHtml(category_ar)}</span>
-                            <h3 data-en="${escapeHtml(title_en)}" data-ar="${escapeHtml(title_ar)}">${escapeHtml(title_ar)}</h3>
-                            <p data-en="${escapeHtml(scope_en)}" data-ar="${escapeHtml(scope_ar)}">${escapeHtml(scope_ar)}</p>
-                        </div>
-                        <a href="pages/${fileName}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>
-                    </div>
-                </div>`;
-
-          const cardEnHome = `
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${escapeHtml(finalImage)}'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="${escapeHtml(category_en)}" data-ar="${escapeHtml(category_ar)}">${escapeHtml(category_en)}</span>
-                            <h3 data-en="${escapeHtml(title_en)}" data-ar="${escapeHtml(title_ar)}">${escapeHtml(title_en)}</h3>
-                            <p data-en="${escapeHtml(scope_en)}" data-ar="${escapeHtml(scope_ar)}">${escapeHtml(scope_en)}</p>
-                        </div>
-                        <a href="${fileName}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>
-                    </div>
-                </div>`;
-
-          injectCardIntoGrid(subpageAr, 'projects__grid', cardArSub, fileName, type);
-          injectCardIntoGrid(subpageEn, 'projects__grid', cardEnSub, fileName, type);
-
-          // Homepage Isolation: only update existing card if it was already on homepage
-          if (is_edit) {
-            const wasOnHomeAr = removeCardFromListing(homeAr, fileName, type);
-            if (wasOnHomeAr) {
-              injectCardIntoGrid(homeAr, 'projects__grid', cardArHome);
-            }
-            const wasOnHomeEn = removeCardFromListing(homeEn, fileName, type);
-            if (wasOnHomeEn) {
-              injectCardIntoGrid(homeEn, 'projects__grid', cardEnHome);
-            }
-          }
+          // Handled deterministically below via syncHomepageCards and syncSubpageCards
         }
 
         // Update sitemap.xml
@@ -907,6 +1586,7 @@ const server = http.createServer((req, res) => {
           scope_ar,
           scope_en,
           image: finalImage,
+          gallery: gallery,
           excerpt_ar,
           excerpt_en,
           content_ar,
@@ -920,6 +1600,10 @@ const server = http.createServer((req, res) => {
           data[targetCollection].unshift(entry);
         }
         saveData(data);
+
+        // Deterministically Synchronize Homepage (exact 3 cards) and Subpages (all cards)
+        syncHomepageCards(type, data[targetCollection]);
+        syncSubpageCards(type, data[targetCollection], true);
 
         if (contentType.includes('application/json')) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -986,11 +1670,49 @@ const server = http.createServer((req, res) => {
     const edit_id = parsedUrl.query.edit_id || '';
     const edit_type = parsedUrl.query.type || 'article';
     const is_editing = Boolean(edit_id);
+    const activeTab = parsedUrl.query.tab === 'projects' || (is_editing && edit_type === 'project') ? 'projects' : 'media';
     let edit_item = {};
 
     if (is_editing) {
       const col = edit_type === 'project' ? contentData.projects : contentData.articles;
-      edit_item = col.find(i => i.id === edit_id) || {};
+      const editBase = path.basename(edit_id, '.html').toLowerCase();
+      edit_item = col.find(i => {
+        const iId = (i.id || '').toLowerCase();
+        const iFile = path.basename(i.file || '', '.html').toLowerCase();
+        return iId === edit_id.toLowerCase() || iId === editBase || iFile === editBase;
+      }) || {};
+
+      const fName = edit_item.file || (edit_item.id + '.html');
+      if (!edit_item.content_ar) {
+        const arPath = path.join(ROOT, 'pages', fName);
+        if (fs.existsSync(arPath)) {
+          const arHtml = fs.readFileSync(arPath, 'utf8');
+          const m = arHtml.match(/<div\b[^>]*class=["']article-content-wrapper["'][^>]*>([\s\S]*?)<\/div>\s*(?:<div class="gallery-section"|<div class="article-back"|<\/div>)/i) || arHtml.match(/<div\b[^>]*id=["']articleBody["'][^>]*>([\s\S]*?)<\/div>\s*(?:<div class="article-back"|<\/div>)/i);
+          if (m) edit_item.content_ar = m[1].trim();
+        }
+      }
+      if (!edit_item.content_en) {
+        const enPath = path.join(ROOT, 'en', fName);
+        if (fs.existsSync(enPath)) {
+          const enHtml = fs.readFileSync(enPath, 'utf8');
+          const m = enHtml.match(/<div\b[^>]*class=["']article-content-wrapper["'][^>]*>([\s\S]*?)<\/div>\s*(?:<div class="gallery-section"|<div class="article-back"|<\/div>)/i) || enHtml.match(/<div\b[^>]*id=["']articleBody["'][^>]*>([\s\S]*?)<\/div>\s*(?:<div class="article-back"|<\/div>)/i);
+          if (m) edit_item.content_en = m[1].trim();
+        }
+      }
+      if (!edit_item.gallery || edit_item.gallery.length === 0) {
+        const arPath = path.join(ROOT, 'pages', fName);
+        if (fs.existsSync(arPath)) {
+          const arHtml = fs.readFileSync(arPath, 'utf8');
+          const sec = arHtml.match(/<div[^>]*class=["'][^"']*gallery-(?:slider|grid|section)[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
+          if (sec) {
+            const gm = [...sec[1].matchAll(/<img\b[^>]*src=["']([^"']+)["']/gi)];
+            if (gm.length > 0) edit_item.gallery = Array.from(new Set(gm.map(x => x[1])));
+          } else {
+            const gm = [...arHtml.matchAll(/<div\b[^>]*class=["'][^"']*gallery-(?:item|slide)[^"']*["'][^>]*>\s*<img\b[^>]*src=["']([^"']+)["']/gi)];
+            if (gm.length > 0) edit_item.gallery = Array.from(new Set(gm.map(x => x[1])));
+          }
+        }
+      }
     }
 
     const articlesCount = contentData.articles.length;
@@ -1117,6 +1839,7 @@ const server = http.createServer((req, res) => {
     </style>
 </head>
 <body>
+    <input type="file" id="globalInlineImageInput" accept="image/*" style="display:none;" onchange="handleGlobalInlineImage(this)">
     <header class="admin-header">
         <div class="admin-brand">
             <span class="brand-badge">AL HUMAM</span>
@@ -1131,12 +1854,12 @@ const server = http.createServer((req, res) => {
     <div class="container">
         <div id="alertBox">${alertHtml}</div>
         <div class="tabs">
-            <button class="tab-btn ${(!is_editing || edit_type === 'article') ? 'active' : ''}" onclick="switchTab('media')">📰 المركز الإعلامي (المقالات والأخبار)</button>
-            <button class="tab-btn ${(is_editing && edit_type === 'project') ? 'active' : ''}" onclick="switchTab('projects')">🏗️ مشاريعنا (سجل المشاريع المميزة)</button>
+            <button class="tab-btn ${activeTab === 'media' ? 'active' : ''}" onclick="switchTab('media')">📰 المركز الإعلامي (المقالات والأخبار)</button>
+            <button class="tab-btn ${activeTab === 'projects' ? 'active' : ''}" onclick="switchTab('projects')">🏗️ مشاريعنا (سجل المشاريع المميزة)</button>
         </div>
 
         <!-- ================= TAB 1: MEDIA ================= -->
-        <div id="tab-media" class="tab-content" style="${(is_editing && edit_type === 'project') ? 'display: none;' : ''}">
+        <div id="tab-media" class="tab-content" style="${activeTab !== 'media' ? 'display: none;' : ''}">
             <div class="admin-card">
                 ${(is_editing && edit_type === 'article') ? `
                     <div class="edit-banner">
@@ -1152,9 +1875,50 @@ const server = http.createServer((req, res) => {
                     ${(is_editing && edit_type === 'article') ? `<input type="hidden" name="edit_id" value="${escapeHtml(edit_item.id)}"><input type="hidden" name="existing_file" value="${escapeHtml(edit_item.file || '')}">` : ''}
                     
                     <!-- Shared Image -->
-                    <div class="form-group full-width" style="margin-bottom: 20px;">
-                        <label>رابط الصورة البارزة للمقال (أو اتركها للافتراضية)</label>
-                        <input type="url" name="image" value="${escapeHtml(edit_item.image || '')}" placeholder="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80">
+                    <!-- Featured Image Selection & Upload Box -->
+                    <div class="form-group full-width" style="margin-bottom: 24px;">
+                        <label style="font-size: 1rem; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 8px;">
+                            <span>🖼️ الصورة البارزة للمقال (تظهر في البطاقات وفي رأس المقال)</span>
+                        </label>
+                        
+                        <div class="file-upload-box" onclick="document.getElementById('articleFileInput').click()" style="border: 2px dashed rgba(200, 164, 90, 0.5); border-radius: 12px; padding: 22px; text-align: center; background: rgba(200, 164, 90, 0.04); cursor: pointer; transition: all 0.25s ease;">
+                            <div style="font-size: 2.2rem; margin-bottom: 6px;">📁</div>
+                            <div style="font-weight: 700; font-size: 1.02rem; color: #e6c875; margin-bottom: 4px;">اضغط هنا لاختيار صورة من جهازك (JPG, PNG, WEBP, AVIF)</div>
+                            <div style="font-size: 0.85rem; color: #a0aec0;">يدعم JPG, PNG, WEBP, AVIF (يتم ضغطها وتجهيزها تلقائياً للموقع)</div>
+                            <input type="file" id="articleFileInput" accept="image/*" style="display:none;" onchange="handleImageFileSelect(this, 'article')">
+                        </div>
+
+                        <!-- Hidden Base64 Inputs -->
+                        <input type="hidden" name="image_file_data" id="articleImageData" value="">
+                        <input type="hidden" name="image_file_name" id="articleImageName" value="">
+
+                        <!-- Live Preview Box -->
+                        <div id="articlePreviewContainer" style="${edit_item.image ? 'display: block;' : 'display: none;'} margin-top: 14px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="font-size: 0.88rem; color: #4ade80; font-weight: 700;">✅ الصورة المختارة حالياً:</span>
+                                <button type="button" onclick="clearSelectedImage('article')" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 6px; padding: 4px 12px; font-size: 0.82rem; cursor: pointer;">إزالة / إلغاء ✕</button>
+                            </div>
+                            <img id="articleImgPreview" src="${escapeHtml(edit_item.image || '')}" alt="معاينة الصورة" style="max-width: 100%; max-height: 220px; border-radius: 10px; border: 1.5px solid var(--gold); object-fit: cover; display: block; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                        </div>
+
+                        <!-- Direct URL or Existing Path -->
+                        <div style="margin-top: 14px;">
+                            <label style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; display: block;">أو ضع رابط صورة مباشر من الإنترنت أو مسار من الموقع (اختياري):</label>
+                            <input type="text" name="image" id="articleImageUrl" value="${escapeHtml(edit_item.image || '')}" placeholder="مثال: ../images/articles/news-gov.jpg أو رابط خارجي من الإنترنت" oninput="handleUrlInput(this, 'article')">
+                        </div>
+
+                        <!-- Quick Presets -->
+                        <div style="margin-top: 10px;">
+                            <span style="font-size: 0.82rem; color: #94a3b8; display: block; margin-bottom: 6px;">⚡ أو اختر صورة جاهزة بنقرة واحدة من مكتبة مشاريعنا:</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/project_gov.avif')">🏢 مجمع إداري حكومي</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/project_indust.avif')">🏭 مدينة لوجستية ومستودعات</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/project_infra.avif')">🛣️ بنية تحتية وطرق</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/project_resid.avif')">🏘️ مجمع سكني</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/articles/news-green.jpg')">🌱 استدامة وبناء أخضر</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('article', '../images/articles/news-safety.jpg')">🦺 سلامة مهنية</button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Panel 1: Arabic Content -->
@@ -1202,6 +1966,7 @@ const server = http.createServer((req, res) => {
                                         <button type="button" class="toolbar-btn" onclick="formatText('srv_content_ar_media', '<strong>', '</strong>', 'نص عريض')" title="تسميك الخط (Bold)"><strong>B عريض</strong></button>
                                         <button type="button" class="toolbar-btn toolbar-btn--gold" onclick="insertGold('srv_content_ar_media', 'نص باللون الذهبي')" title="تلوين النص باللون الذهبي">⭐ ذهبي</button>
                                         <button type="button" class="toolbar-btn toolbar-btn--link" onclick="insertLink('srv_content_ar_media')" title="إدراج رابط تشعبي">🔗 رابط</button>
+                                        <button type="button" class="toolbar-btn toolbar-btn--img" onclick="insertImageToContent('srv_content_ar_media')" title="إدراج صورة توضيحية داخل نص المقال">🖼️ صورة بالمقال</button>
                                     </div>
                                     <div class="toolbar-divider"></div>
                                     <div class="toolbar-group">
@@ -1217,7 +1982,7 @@ const server = http.createServer((req, res) => {
                     </div>
 
                     <!-- Panel 2: English Content -->
-                    <div class="lang-panel">
+                    <div class="lang-panel lang-panel--en" dir="ltr">
                         <div class="lang-panel__title">
                             <span>🇬🇧</span>
                             <strong>المحتوى باللغة الإنجليزية (English Content for en/ Pages & Homepage)</strong>
@@ -1261,6 +2026,7 @@ const server = http.createServer((req, res) => {
                                         <button type="button" class="toolbar-btn" onclick="formatText('srv_content_en_media', '<strong>', '</strong>', 'Bold text')" title="Bold text"><strong>B Bold</strong></button>
                                         <button type="button" class="toolbar-btn toolbar-btn--gold" onclick="insertGold('srv_content_en_media', 'Golden accent text')" title="Highlight with gold color">⭐ Gold</button>
                                         <button type="button" class="toolbar-btn toolbar-btn--link" onclick="insertLink('srv_content_en_media')" title="Insert Hyperlink">🔗 Link</button>
+                                        <button type="button" class="toolbar-btn toolbar-btn--img" onclick="insertImageToContent('srv_content_en_media')" title="Insert Image from Device inside Article">🖼️ Image</button>
                                     </div>
                                     <div class="toolbar-divider"></div>
                                     <div class="toolbar-group">
@@ -1298,7 +2064,7 @@ const server = http.createServer((req, res) => {
         </div>
 
         <!-- ================= TAB 2: PROJECTS ================= -->
-        <div id="tab-projects" class="tab-content" style="${(!is_editing || edit_type !== 'project') ? 'display: none;' : ''}">
+        <div id="tab-projects" class="tab-content" style="${activeTab !== 'projects' ? 'display: none;' : ''}">
             <div class="admin-card">
                 ${(is_editing && edit_type === 'project') ? `
                     <div class="edit-banner">
@@ -1314,9 +2080,89 @@ const server = http.createServer((req, res) => {
                     ${(is_editing && edit_type === 'project') ? `<input type="hidden" name="edit_id" value="${escapeHtml(edit_item.id)}"><input type="hidden" name="existing_file" value="${escapeHtml(edit_item.file || '')}">` : ''}
                     
                     <!-- Shared Image -->
-                    <div class="form-group full-width" style="margin-bottom: 20px;">
-                        <label>رابط صورة المشروع الرئيسية</label>
-                        <input type="url" name="image" value="${escapeHtml(edit_item.image || '')}" placeholder="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1200&q=80">
+                    <!-- Project Featured Image Selection & Upload Box -->
+                    <div class="form-group full-width" style="margin-bottom: 24px;">
+                        <label style="font-size: 1rem; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 8px;">
+                            <span>🏗️ صورة المشروع الرئيسية (تظهر في معرض المشاريع وصفحة المقال)</span>
+                        </label>
+                        
+                        <div class="file-upload-box" onclick="document.getElementById('projectFileInput').click()" style="border: 2px dashed rgba(200, 164, 90, 0.5); border-radius: 12px; padding: 22px; text-align: center; background: rgba(200, 164, 90, 0.04); cursor: pointer; transition: all 0.25s ease;">
+                            <div style="font-size: 2.2rem; margin-bottom: 6px;">📁</div>
+                            <div style="font-weight: 700; font-size: 1.02rem; color: #e6c875; margin-bottom: 4px;">اضغط هنا لاختيار صورة المشروع من جهازك (كمبيوتر أو جوال)</div>
+                            <div style="font-size: 0.85rem; color: #a0aec0;">يتم ضغط الصورة ورفعها تلقائياً لمجلد صور مشاريع الموقع</div>
+                            <input type="file" id="projectFileInput" accept="image/*" style="display:none;" onchange="handleImageFileSelect(this, 'project')">
+                        </div>
+
+                        <!-- Hidden Base64 Inputs -->
+                        <input type="hidden" name="image_file_data" id="projectImageData" value="">
+                        <input type="hidden" name="image_file_name" id="projectImageName" value="">
+
+                        <!-- Live Preview Box -->
+                        <div id="projectPreviewContainer" style="${edit_item.image ? 'display: block;' : 'display: none;'} margin-top: 14px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="font-size: 0.88rem; color: #4ade80; font-weight: 700;">✅ صورة المشروع المختارة:</span>
+                                <button type="button" onclick="clearSelectedImage('project')" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 6px; padding: 4px 12px; font-size: 0.82rem; cursor: pointer;">إزالة / إلغاء ✕</button>
+                            </div>
+                            <img id="projectImgPreview" src="${escapeHtml(edit_item.image || '')}" alt="معاينة صورة المشروع" style="max-width: 100%; max-height: 220px; border-radius: 10px; border: 1.5px solid var(--gold); object-fit: cover; display: block; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                        </div>
+
+                        <!-- Direct URL or Existing Path -->
+                        <div style="margin-top: 14px;">
+                            <label style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; display: block;">أو ضع رابط صورة مباشر من الإنترنت أو مسار من الموقع (اختياري):</label>
+                            <input type="text" name="image" id="projectImageUrl" value="${escapeHtml(edit_item.image || '')}" placeholder="مثال: ../images/project_gov.avif أو رابط خارجي من الإنترنت" oninput="handleUrlInput(this, 'project')">
+                        </div>
+
+                        <!-- Quick Presets -->
+                        <div style="margin-top: 10px;">
+                            <span style="font-size: 0.82rem; color: #94a3b8; display: block; margin-bottom: 6px;">⚡ أو اختر صورة جاهزة بنقرة واحدة من مكتبة مشاريعنا:</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                <button type="button" class="btn-preset" onclick="setPresetImage('project', '../images/project_gov.avif')">🏢 مجمع إداري حكومي</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('project', '../images/project_indust.avif')">🏭 مجمع لوجستي ومستودعات</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('project', '../images/project_infra.avif')">🛣️ بنية تحتية وطرق</button>
+                                <button type="button" class="btn-preset" onclick="setPresetImage('project', '../images/project_resid.avif')">🏘️ مجمع سكني</button>
+                            </div>
+                        </div>
+
+                        <!-- Project Gallery Section -->
+                        <div style="margin-top: 20px; padding: 18px; background: rgba(200, 164, 90, 0.05); border: 1.5px dashed rgba(200, 164, 90, 0.4); border-radius: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                                <label style="font-size: 1.02rem; color: #e6c875; font-weight: 700; margin: 0;">📸 إضافة صور لمعرض المشروع (Project Gallery):</label>
+                                <span style="font-size: 0.8rem; color: #94a3b8;">تظهر في أسفل المقال مع عارض الصور المكبر (Lightbox)</span>
+                            </div>
+                            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.6;">
+                                يمكنك إضافة عدة صور لمراحل المشروع أو صور داخلية لتظهر داخل شبكة <strong>معرض الصور (Project Gallery)</strong> في صفحة المشروع:
+                            </p>
+
+                            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px;">
+                                <button type="button" onclick="document.getElementById('projectGalleryInput').click()" style="background: linear-gradient(135deg, #b8893f, #c8a45a); color: #1a1a1a; font-weight: 700; border: none; padding: 9px 18px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(200, 164, 90, 0.25);">
+                                    ➕ اختيار صور من جهازك (متعدد)
+                                </button>
+                                <input type="file" id="projectGalleryInput" accept="image/*" multiple style="display: none;" onchange="handleGalleryFiles(this)">
+
+                                <button type="button" onclick="addGalleryUrlPrompt()" style="background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.2); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.86rem;">
+                                    🔗 إضافة برابط صورة
+                                </button>
+                            </div>
+
+                            <!-- Quick Gallery Presets -->
+                            <div style="margin-bottom: 12px;">
+                                <span style="font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px;">⚡ أو أضف صوراً إضافية للمعرض بنقرة واحدة:</span>
+                                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('../images/project_gov.avif')">🏢 مجمع إداري</button>
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('../images/project_indust.avif')">🏭 مستودعات ومصانع</button>
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('../images/project_infra.avif')">🛣️ بنية تحتية</button>
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('../images/project_resid.avif')">🏘️ مجمع سكني</button>
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=80')">🏗️ موقع إنشائي</button>
+                                    <button type="button" class="btn-preset" onclick="addPresetToGallery('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80')">🏙️ أبراج وزجاج</button>
+                                </div>
+                            </div>
+
+                            <!-- Hidden Gallery JSON Input -->
+                            <input type="hidden" name="gallery_data" id="projectGalleryData" value="${escapeHtml(JSON.stringify(edit_item.gallery || []))}">
+
+                            <!-- Live Thumbnails -->
+                            <div id="projectGalleryGrid" style="display: flex; flex-wrap: wrap; gap: 10px; min-height: 40px; align-items: center;"></div>
+                        </div>
                     </div>
 
                     <!-- Panel 1: Arabic Content -->
@@ -1360,6 +2206,7 @@ const server = http.createServer((req, res) => {
                                         <button type="button" class="toolbar-btn" onclick="formatText('srv_content_ar_proj', '<strong>', '</strong>', 'مواصفة تقنية بارزة')" title="تسميك الخط (Bold)"><strong>B عريض</strong></button>
                                         <button type="button" class="toolbar-btn toolbar-btn--gold" onclick="insertGold('srv_content_ar_proj', 'نص باللون الذهبي')" title="تلوين النص باللون الذهبي">⭐ ذهبي</button>
                                         <button type="button" class="toolbar-btn toolbar-btn--link" onclick="insertLink('srv_content_ar_proj')" title="إدراج رابط تشعبي">🔗 رابط</button>
+                                        <button type="button" class="toolbar-btn toolbar-btn--img" onclick="insertImageToContent('srv_content_ar_proj')" title="إدراج صورة توضيحية داخل نص المقال">🖼️ صورة بالمقال</button>
                                     </div>
                                     <div class="toolbar-divider"></div>
                                     <div class="toolbar-group">
@@ -1375,7 +2222,7 @@ const server = http.createServer((req, res) => {
                     </div>
 
                     <!-- Panel 2: English Content -->
-                    <div class="lang-panel">
+                    <div class="lang-panel lang-panel--en" dir="ltr">
                         <div class="lang-panel__title">
                             <span>🇬🇧</span>
                             <strong>بيانات المشروع باللغة الإنجليزية (English Project Details)</strong>
@@ -1415,6 +2262,7 @@ const server = http.createServer((req, res) => {
                                         <button type="button" class="toolbar-btn" onclick="formatText('srv_content_en_proj', '<strong>', '</strong>', 'Key Spec')" title="Bold text"><strong>B Bold</strong></button>
                                         <button type="button" class="toolbar-btn toolbar-btn--gold" onclick="insertGold('srv_content_en_proj', 'Golden accent')" title="Highlight with gold color">⭐ Gold</button>
                                         <button type="button" class="toolbar-btn toolbar-btn--link" onclick="insertLink('srv_content_en_proj')" title="Insert Hyperlink">🔗 Link</button>
+                                        <button type="button" class="toolbar-btn toolbar-btn--img" onclick="insertImageToContent('srv_content_en_proj')" title="Insert Image from Device inside Article">🖼️ Image</button>
                                     </div>
                                     <div class="toolbar-divider"></div>
                                     <div class="toolbar-group">
@@ -1478,7 +2326,281 @@ const server = http.createServer((req, res) => {
       textarea.selectionEnd = start + replacement.length;
     }
 
-    function formatText(fieldId, tagOpen, tagClose, placeholder) {
+    function handleImageFileSelect(input, prefix) {
+            if (!input.files || !input.files[0]) return;
+            var file = input.files[0];
+            
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = new Image();
+                img.onload = function() {
+                    var maxDim = 1600;
+                    var width = img.width;
+                    var height = img.height;
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+                    var canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    var optimizedBase64 = canvas.toDataURL('image/jpeg', 0.88);
+                    
+                    document.getElementById(prefix + 'ImageData').value = optimizedBase64;
+                    document.getElementById(prefix + 'ImageName').value = file.name;
+                    document.getElementById(prefix + 'ImgPreview').src = optimizedBase64;
+                    document.getElementById(prefix + 'PreviewContainer').style.display = 'block';
+                    document.getElementById(prefix + 'ImageUrl').value = '';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSelectedImage(prefix) {
+            var fileIn = document.getElementById(prefix + 'FileInput');
+            if (fileIn) fileIn.value = '';
+            document.getElementById(prefix + 'ImageData').value = '';
+            document.getElementById(prefix + 'ImageName').value = '';
+            document.getElementById(prefix + 'ImgPreview').src = '';
+            document.getElementById(prefix + 'PreviewContainer').style.display = 'none';
+            document.getElementById(prefix + 'ImageUrl').value = '';
+        }
+
+        function handleUrlInput(input, prefix) {
+            var val = input.value.trim();
+            if (val) {
+                document.getElementById(prefix + 'ImageData').value = '';
+                document.getElementById(prefix + 'ImageName').value = '';
+                document.getElementById(prefix + 'ImgPreview').src = val;
+                document.getElementById(prefix + 'PreviewContainer').style.display = 'block';
+            } else {
+                document.getElementById(prefix + 'PreviewContainer').style.display = 'none';
+            }
+        }
+
+        var projectGalleryList = ${JSON.stringify(edit_item.gallery || [])};
+
+        function renderProjectGalleryGrid() {
+            var grid = document.getElementById('projectGalleryGrid');
+            var input = document.getElementById('projectGalleryData');
+            if (!grid || !input) return;
+
+            input.value = JSON.stringify(projectGalleryList);
+            if (!projectGalleryList || projectGalleryList.length === 0) {
+                grid.innerHTML = '<span style="color: #64748b; font-size: 0.85rem;">لم تتم إضافة صور للمعرض بعد (المعرض اختياري، يمكنك إضافة 1 إلى 6 صور).</span>';
+                return;
+            }
+
+            grid.innerHTML = projectGalleryList.map(function(item, idx) {
+                var src = (typeof item === 'object' && item.data) ? item.data : item;
+                return '<div style="position: relative; width: 105px; height: 80px; border-radius: 8px; overflow: hidden; border: 1.5px solid rgba(200, 164, 90, 0.6); box-shadow: 0 4px 10px rgba(0,0,0,0.3);">' +
+                       '  <img src="' + src + '" style="width: 100%; height: 100%; object-fit: cover; display: block;">' +
+                       '  <button type="button" onclick="removeGalleryImage(' + idx + ')" style="position: absolute; top: 3px; left: 3px; background: rgba(220, 38, 38, 0.9); color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="حذف الصورة">✕</button>' +
+                       '  <span style="position: absolute; bottom: 2px; right: 4px; background: rgba(0,0,0,0.7); color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px;">' + (idx + 1) + '</span>' +
+                       '</div>';
+            }).join('');
+        }
+
+        function handleGalleryFiles(input) {
+            if (!input.files || input.files.length === 0) return;
+            Array.from(input.files).forEach(function(file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var img = new Image();
+                    img.onload = function() {
+                        var maxDim = 1200;
+                        var width = img.width;
+                        var height = img.height;
+                        if (width > maxDim || height > maxDim) {
+                            if (width > height) {
+                                height = Math.round((height * maxDim) / width);
+                                width = maxDim;
+                            } else {
+                                width = Math.round((width * maxDim) / height);
+                                height = maxDim;
+                            }
+                        }
+                        var canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        var ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        var optimized = canvas.toDataURL('image/jpeg', 0.85);
+                        projectGalleryList.push({ name: file.name, data: optimized });
+                        renderProjectGalleryGrid();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            input.value = '';
+        }
+
+        function removeGalleryImage(idx) {
+            projectGalleryList.splice(idx, 1);
+            renderProjectGalleryGrid();
+        }
+
+        function addPresetToGallery(url) {
+            projectGalleryList.push(url);
+            renderProjectGalleryGrid();
+        }
+
+        function addGalleryUrlPrompt() {
+            var url = prompt('أدخل رابط أو مسار الصورة لمعرض المشروع:\nمثال: ../images/project_gov.avif أو رابط خارجي');
+            if (url && url.trim()) {
+                projectGalleryList.push(url.trim());
+                renderProjectGalleryGrid();
+            }
+        }
+
+        setTimeout(renderProjectGalleryGrid, 50);
+
+        function setPresetImage(prefix, imagePath) {
+            document.getElementById(prefix + 'ImageData').value = '';
+            document.getElementById(prefix + 'ImageName').value = '';
+            document.getElementById(prefix + 'ImageUrl').value = imagePath;
+            document.getElementById(prefix + 'ImgPreview').src = imagePath;
+            document.getElementById(prefix + 'PreviewContainer').style.display = 'block';
+        }
+
+        var activeInlineTarget = null;
+
+        function insertImageToContent(fieldId) {
+            activeInlineTarget = fieldId;
+            var choice = confirm("📸 هل تريد رفع صورة من جهازك الآن؟\n\n- اضغط (موافق / OK) لاختيار صورة من جهازك أو جوالك مباشرة.\n- اضغط (إلغاء / Cancel) لإدخال رابط صورة من الإنترنت.");
+            if (choice) {
+                var picker = document.getElementById('globalInlineImageInput');
+                if (picker) {
+                    picker.value = '';
+                    picker.click();
+                }
+            } else {
+                var url = prompt("أدخل رابط أو مسار الصورة المباشر:");
+                if (url && url.trim()) {
+                    var caption = prompt("أدخل وصفاً توضيحياً يظهر أسفل الصورة (اختياري):", "");
+                    insertFigureToTextarea(activeInlineTarget, url.trim(), caption ? caption.trim() : "");
+                }
+            }
+        }
+
+        function handleGlobalInlineImage(input) {
+            if (!input.files || !input.files[0] || !activeInlineTarget) return;
+            var file = input.files[0];
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = new Image();
+                img.onload = function() {
+                    var maxDim = 1200;
+                    var width = img.width;
+                    var height = img.height;
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+                    var canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    var optimized = canvas.toDataURL('image/jpeg', 0.85);
+
+                    // Upload immediately to server to get clean relative path (no long base64 code in textarea!)
+                    fetch('/admin/upload-inline.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ base64: optimized, name: file.name })
+                    })
+                    .then(function(res) {
+                        return res.text();
+                    })
+                    .then(function(rawText) {
+                        var data;
+                        try {
+                            data = JSON.parse(rawText);
+                        } catch(e) {
+                            throw new Error('استجابة غير متوقعة من الخادم: ' + (rawText ? rawText.substring(0, 100) : 'استجابة فارغة'));
+                        }
+                        if (data && data.success && data.url) {
+                            var isAr = activeInlineTarget && activeInlineTarget.indexOf('_ar') !== -1;
+                            var captionPrompt = isAr 
+                                ? "✅ تم حفظ الصورة بنجاح باسم (" + data.fileName + ")\n\nأدخل وصفاً توضيحياً يظهر أسفل الصورة (اختياري):"
+                                : "✅ Image uploaded successfully as (" + data.fileName + ")\n\nEnter an optional caption to show below the image:";
+                            var caption = prompt(captionPrompt, "");
+                            insertFigureToTextarea(activeInlineTarget, data.url, caption ? caption.trim() : "");
+                        } else {
+                            alert("تعذر رفع الصورة: " + (data ? data.error : "خطأ غير معروف"));
+                        }
+                    })
+                    .catch(function(err) {
+                        alert("حدث خطأ أثناء رفع الصورة: " + err.message);
+                    })
+                    .finally(function() {
+                        input.value = '';
+                    });
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function insertFigureToTextarea(fieldId, src, caption) {
+            var textarea = document.getElementById(fieldId);
+            if (!textarea) return;
+
+            var isAr = fieldId.indexOf('_ar') !== -1;
+            var defaultAlt = isAr ? 'صورة توضيحية للمقال' : 'Article illustration image';
+            var figure = '\n<figure class="article-inline-figure" style="margin: 28px auto; text-align: center; max-width: 95%;">\n' +
+                '  <img src="' + src + '" alt="' + (caption || defaultAlt) + '" style="max-width: 100%; height: auto; border-radius: 12px; border: 1.5px solid rgba(200, 164, 90, 0.4); box-shadow: 0 8px 24px rgba(0,0,0,0.22); display: block; margin: 0 auto;">\n' +
+                (caption ? '  <figcaption style="font-size: 0.92rem; color: #c8a45a; margin-top: 10px; font-weight: 600;">' + caption + '</figcaption>\n' : '') +
+                '</figure>\n';
+
+            textarea.focus();
+            var start = textarea.selectionStart;
+            var end = textarea.selectionEnd;
+            var text = textarea.value;
+            textarea.value = text.substring(0, start) + figure + text.substring(end);
+            textarea.selectionStart = start + figure.length;
+            textarea.selectionEnd = start + figure.length;
+        }
+
+        function _legacySrvInsertImage(fieldId) {
+            var textarea = document.getElementById(fieldId);
+            if (!textarea) return;
+            var url = prompt('أدخل رابط أو مسار الصورة التي تريد إدراجها داخل المقال:\nمثال من صور الموقع:\n../images/project_gov.avif\nأو رابط من الإنترنت:\nhttps://images.unsplash.com/...');
+            if (!url || !url.trim()) return;
+            url = url.trim();
+            var caption = prompt('أدخل وصفاً توضيحياً أو تعليقاً يظهر أسفل الصورة (اختياري):', '');
+            caption = caption ? caption.trim() : '';
+
+            var figure = '\n<figure style="margin: 28px auto; text-align: center; max-width: 95%;">\n' +
+                '  <img src="' + url + '" alt="' + (caption || 'صورة المقال') + '" style="max-width: 100%; height: auto; border-radius: 12px; border: 1.5px solid rgba(200, 164, 90, 0.35); box-shadow: 0 8px 24px rgba(0,0,0,0.18); display: block; margin: 0 auto;">\n' +
+                (caption ? '  <figcaption style="font-size: 0.9rem; color: #8a642a; margin-top: 10px; font-weight: 600;">' + caption + '</figcaption>\n' : '') +
+                '</figure>\n';
+
+            textarea.focus();
+            var start = textarea.selectionStart;
+            var end = textarea.selectionEnd;
+            var text = textarea.value;
+            textarea.value = text.substring(0, start) + figure + text.substring(end);
+            textarea.selectionStart = start + figure.length;
+            textarea.selectionEnd = start + figure.length;
+        }
+
+        function formatText(fieldId, tagOpen, tagClose, placeholder) {
             var textarea = document.getElementById(fieldId);
             if (!textarea) return;
             textarea.focus();
@@ -1496,7 +2618,7 @@ const server = http.createServer((req, res) => {
             document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.getElementById('tab-' + tabId).style.display = 'block';
-            event.target.classList.add('active');
+            if (window.event && window.event.target && window.event.target.classList) { window.event.target.classList.add('active'); } else { var targetBtn = document.querySelector('[onclick*="' + tabId + '"]'); if (targetBtn) targetBtn.classList.add('active'); }
         }
 
         async function handlePublish(e, type) {

@@ -2,11 +2,26 @@
 /**
  * Al Humam Advanced Contracting — Fail-Safe Bilingual Content Publisher
  * Compatible with PHP 7.4 - 8.3, Apache 2.4, ProFreeHost, Hostinger, and cPanel.
+ * Deploy Sync: 2026-10-30 08:58
  */
 
 ob_start();
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
+
+register_shutdown_function(function() {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
+        while (ob_get_level()) { @ob_end_clean(); }
+        $errMsg = 'حدث خطأ أثناء المعالجة: ' . $err['message'] . ' (في السطر ' . $err['line'] . ')';
+        if (!headers_sent()) {
+            header('Location: index.php?error=' . urlencode($errMsg));
+        } else {
+            echo '<script>window.location.href="index.php?error=' . urlencode($errMsg) . '";</script>';
+        }
+        exit;
+    }
+});
 
 require_once __DIR__ . '/config.php';
 requireAuth();
@@ -47,7 +62,7 @@ function updateSitemap($fileName, $action = 'add') {
         $sitemap = preg_replace($regexAr, '', $sitemap);
         $sitemap = preg_replace($regexEn, '', $sitemap);
         if ($sitemap !== null && strlen($sitemap) > 100) {
-            @file_put_contents($sitemapPath, $sitemap, LOCK_EX);
+            @file_put_contents($sitemapPath, $sitemap);
         }
         return;
     }
@@ -83,7 +98,7 @@ function updateSitemap($fileName, $action = 'add') {
         $sitemap = str_replace('</urlset>', $newBlock, $sitemap);
     }
     if ($sitemap !== null && strlen($sitemap) > 100) {
-        @file_put_contents($sitemapPath, $sitemap, LOCK_EX);
+        @file_put_contents($sitemapPath, $sitemap);
     }
 }
 
@@ -94,34 +109,79 @@ function removeCardFromListing($pagePath, $fileName, $type) {
 
     $baseSlug = preg_replace('/\.html$/i', '', basename($fileName));
     if (empty($baseSlug)) return false;
-    $slugCore = preg_replace('/-\d{9,}$/', '', $baseSlug);
 
-    // Clean literal slash-n
     $html = str_replace(array('\\n', '\n'), '', $html);
-
     $escapedSlug = preg_quote($baseSlug, '/');
-    $escapedCore = preg_quote($slugCore, '/');
+    $hrefPattern = '/href=["\x27](?:[^"\x27\/>]*\/)?' . $escapedSlug . '(?:\.html)?["\x27]/i';
 
-    // Matches any href referencing this slug or core slug
-    $hrefPattern = 'href=["\x27][^"\x27]*?(?:' . $escapedSlug . '|' . $escapedCore . ')(?:-\d+)?(?:\.html)?["\x27]';
+    $isProject = ($type === 'project');
+    $cardStartRegex = $isProject
+        ? '/<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b(?!__)[^"\x27]*["\x27][^>]*>/i'
+        : '/<article\b[^>]*class=["\x27][^"\x27]*\bmedia-card\b[^"\x27]*["\x27][^>]*>/i';
 
-    $cleaned = null;
-    if ($type === 'article') {
-        $pattern = '/\s*<article\b[^>]*class=["\x27][^"\x27]*\bmedia-card\b[^"\x27]*["\x27][^>]*>(?:(?!<article\b).)*?' . $hrefPattern . '.*?<\/article>\s*/isu';
-        $cleaned = preg_replace($pattern, "\n", $html);
-    } else {
-        $pattern = '/\s*<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b(?!__)[^"\x27]*["\x27][^>]*>(?:(?!<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b).)*?' . $hrefPattern . '.*?<\/div>\s*<\/div>\s*(?=(?:<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b|<!--|<\/div>\s*<\/section>|<\/div>\s*<\/div>|$))/isu';
-        $cleaned = preg_replace($pattern, "\n", $html);
+    if (!preg_match_all($cardStartRegex, $html, $matches, PREG_OFFSET_CAPTURE)) {
+        return false;
     }
 
-    if ($cleaned !== null && $cleaned !== $html && strlen($cleaned) >= (strlen($html) - 30000)) {
-        @file_put_contents($pagePath, $cleaned);
+    $result = '';
+    $lastIndex = 0;
+
+    foreach ($matches[0] as $match) {
+        $startIndex = $match[1];
+        if ($startIndex < $lastIndex) continue;
+
+        $result .= substr($html, $lastIndex, $startIndex - $lastIndex);
+        $endIndex = -1;
+
+        if ($isProject) {
+            $depth = 0;
+            $tagRegex = '/<\/?div\b[^>]*>/i';
+            if (preg_match_all($tagRegex, substr($html, $startIndex), $tagMatches, PREG_OFFSET_CAPTURE)) {
+                foreach ($tagMatches[0] as $tMatch) {
+                    $tag = $tMatch[0];
+                    $tagOffset = $startIndex + $tMatch[1];
+                    if (strpos($tag, '</') === 0) {
+                        $depth--;
+                        if ($depth === 0) {
+                            $endIndex = $tagOffset + strlen($tag);
+                            break;
+                        }
+                    } elseif (substr($tag, -2) !== '/>') {
+                        $depth++;
+                    }
+                }
+            }
+        } else {
+            $endArticleRegex = '/<\/article>/i';
+            if (preg_match($endArticleRegex, substr($html, $startIndex), $endMatch, PREG_OFFSET_CAPTURE)) {
+                $endIndex = $startIndex + $endMatch[0][1] + strlen($endMatch[0][0]);
+            }
+        }
+
+        if ($endIndex !== -1) {
+            $cardBlock = substr($html, $startIndex, $endIndex - $startIndex);
+            if (preg_match($hrefPattern, $cardBlock)) {
+                // Target card found and removed (skip appending it)
+            } else {
+                $result .= $cardBlock;
+            }
+            $lastIndex = $endIndex;
+        } else {
+            $result .= $match[0];
+            $lastIndex = $startIndex + strlen($match[0]);
+        }
+    }
+
+    $result .= substr($html, $lastIndex);
+
+    if ($result !== $html && strlen($result) >= (strlen($html) - 35000)) {
+        @file_put_contents($pagePath, $result);
         return true;
     }
     return false;
 }
 
-function injectCardIntoGrid($pagePath, $gridClass, $cardHtml, $fileName = '', $type = 'article') {
+function injectCardIntoGrid($pagePath, $gridClass, $cardHtml, $fileName = '', $type = 'article', $maxCards = null) {
     if (!file_exists($pagePath)) return false;
 
     // Remove any existing card for this file/slug FIRST to guarantee 0 duplicates
@@ -142,6 +202,35 @@ function injectCardIntoGrid($pagePath, $gridClass, $cardHtml, $fileName = '', $t
     if (preg_match($pattern, $content)) {
         $updated = preg_replace($pattern, "$1\n" . $cardHtml, $content, 1);
         if ($updated !== null && !empty($updated) && strlen($updated) > strlen($content)) {
+            // Trim cards to $maxCards if specified (e.g. exactly 3 cards on homepage)
+            if ($maxCards !== null && $maxCards > 0) {
+                if ($type === 'article') {
+                    preg_match_all('/<article\b[^>]*class=["\x27][^"\x27]*\bmedia-card\b[^"\x27]*["\x27][\s\S]*?<\/article>/iu', $updated, $cardsMatch);
+                    $cards = $cardsMatch[0] ?? [];
+                    if (count($cards) > $maxCards) {
+                        $keptCards = array_slice($cards, 0, $maxCards);
+                        $newCardsHtml = "\n" . implode("\n", $keptCards);
+                        $pattern = '/(<div\b[^>]*class=["\x27][^"\x27]*\b' . preg_quote($gridClass, '/') . '\b[^"\x27]*["\x27][^>]*>)[\s\S]*?(<\/section>)/iu';
+                        if (preg_match($pattern, $updated)) {
+                            $updated = preg_replace($pattern, '$1' . $newCardsHtml . "\n            </div>\n        </div>\n    $2", $updated, 1);
+                        }
+                    }
+                } elseif ($type === 'project') {
+                    $projCardRegex = '/<div\b[^>]*class=["\x27][^"\x27]*\bproject-card\b(?!__)[^"\x27]*["\x27][^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/iu';
+                    preg_match_all($projCardRegex, $updated, $cardsMatch);
+                    $cards = $cardsMatch[0] ?? [];
+                    $effectiveMax = 12; // Projects slider supports multi-card carousel navigation
+                    if (count($cards) > $effectiveMax) {
+                        $keptCards = array_slice($cards, 0, $maxCards);
+                        $newCardsHtml = "\n" . implode("\n", $keptCards);
+                        $pattern = '/(<div\b[^>]*id=["\x27]projectsSlider["\x27][^>]*>)[\s\S]*?(<\/section>)/iu';
+                        if (preg_match($pattern, $updated)) {
+                            $updated = preg_replace($pattern, '$1' . $newCardsHtml . "\n                </div>\n            </div>\n        </div>\n    $2", $updated, 1);
+                        }
+                    }
+                }
+            }
+
             $written = @file_put_contents($pagePath, $updated);
             return $written !== false;
         }
@@ -186,42 +275,68 @@ function applySiteTemplate($pageHtml, $templatePath, $altDir, $fileName, $type) 
 }
 
 /**
+ * Extracts Base64 images from content HTML, saves them to disk,
+ * and replaces inline data URIs with relative image paths.
+ */
+if (!function_exists('extractAndSaveInlineImages')) {
+    function extractAndSaveInlineImages($content, $prefix = 'inline') {
+        if (empty($content)) return $content;
+        return preg_replace_callback('/src=["\'](data:image\/([a-zA-Z0-9+]+);base64,([^"\']+))["\']/i', function($matches) use ($prefix) {
+            $ext = strtolower($matches[2]);
+            if ($ext === 'jpeg') $ext = 'jpg';
+            $data = base64_decode($matches[3]);
+            if ($data !== false) {
+                $safeName = $prefix . '_' . time() . '_' . mt_rand(1000, 9999) . '.' . $ext;
+                $dest = IMAGES_ARTICLES_DIR . '/' . $safeName;
+                if (!is_dir(IMAGES_ARTICLES_DIR)) {
+                    @mkdir(IMAGES_ARTICLES_DIR, 0755, true);
+                }
+                if (@file_put_contents($dest, $data)) {
+                    return 'src="../images/articles/' . $safeName . '"';
+                }
+            }
+            return $matches[0];
+        }, $content);
+    }
+}
+
+/**
  * Sanitizes and formats article body HTML safely while preserving rich formatting
- * (h2, h3, h4, strong, b, em, i, span.gold-text, blockquote, ul, ol, li, p, br, a).
+ * (h2, h3, h4, strong, b, em, i, span.gold-text, blockquote, ul, ol, li, p, br, a, figure, figcaption, img).
  * If plain text without tags is provided, converts paragraphs to <p> tags.
  */
 function sanitizeArticleHtml($content) {
     if (empty($content)) return '';
 
     // Check if user input contains HTML tags
-    $hasTags = (bool)preg_match('/<[a-z][\\s\\S]*>/i', $content);
+    $hasTags = (bool)preg_match('/<[a-z][\s\S]*>/i', $content);
 
     if ($hasTags) {
         // Strip dangerous tags completely
-        $clean = preg_replace('/<\\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/i', '', $content);
-        $clean = preg_replace('/<\\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*\\/?>/i', '', $clean);
+        $clean = preg_replace('/<\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/i', '', $content);
+        $clean = preg_replace('/<\s*(script|iframe|object|embed|applet|meta|link|style|form|input|button|select)[^>]*\/?>/i', '', $clean);
         // Strip on* event attributes
-        $clean = preg_replace('/\\s*on[a-z]+\\s*=\\s*("[^"]*"|\'[^\']*\'|[^\\s>]+)/i', '', $clean);
+        $clean = preg_replace('/\s*on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean);
         // Strip javascript: URLs
-        $clean = preg_replace('/href\\s*=\\s*[\\"\']\\s*javascript:[^\\"\']*[\\"\']/i', 'href="#"', $clean);
+        $clean = preg_replace('/href\s*=\s*["\']\s*javascript:[^"\']*["\']/i', 'href="#"', $clean);
 
         // Process line by line to ensure bare lines are wrapped in <p>
-        $lines = explode("\\n", $clean);
+        $lines = preg_split('/\r?\n/', $clean);
         $result = [];
         foreach ($lines as $line) {
             $trimmed = trim($line);
             if (empty($trimmed)) continue;
-            // If already a block tag
-            if (preg_match('/^<(h[1-6]|p|ul|ol|li|blockquote|div)\\b/i', $trimmed)) {
+            // If already a block tag or closing block tag
+            if (preg_match('/^<(h[1-6]|p|ul|ol|li|blockquote|div|figure|figcaption|img)\b/i', $trimmed) || preg_match('/^<\/(figure|figcaption|ul|ol|li|div|blockquote)>/i', $trimmed)) {
                 $result[] = '                ' . $trimmed;
             } else {
                 $result[] = '                <p>' . $trimmed . '</p>';
             }
         }
-        return implode("\\n", $result);
+        return implode("\n", $result);
     } else {
         // Plain text: convert paragraphs separated by blank lines into <p> tags
-        $paras = preg_split('/\\r?\\n\\s*\\r?\\n/', trim($content));
+        $paras = preg_split('/\r?\n\s*\r?\n/', trim($content));
         $result = [];
         foreach ($paras as $para) {
             $trimmed = trim($para);
@@ -230,7 +345,7 @@ function sanitizeArticleHtml($content) {
                 $result[] = '                <p>' . $withBr . '</p>';
             }
         }
-        return implode("\\n", $result);
+        return implode("\n", $result);
     }
 }
 
@@ -279,33 +394,31 @@ try {
             $fileToDelete = (substr($deleteId, -5) === '.html') ? $deleteId : ($deleteId . '.html');
         }
 
-        // 1. Remove HTML files (both Arabic and English pages)
+        // 1. Remove HTML detail files (strictly protect core baseline pages)
         if (!empty($fileToDelete)) {
-            $arFile = PAGES_DIR . '/' . $fileToDelete;
-            $enFile = EN_DIR . '/' . $fileToDelete;
-            if (file_exists($arFile)) { @unlink($arFile); }
-            if (file_exists($enFile)) { @unlink($enFile); }
+            $protected = ['index.html', 'about.html', 'services.html', 'projects.html', 'media.html', 'careers.html', 'contact.html', 'innovation.html', 'sustainability.html'];
+            if (!in_array(strtolower($fileToDelete), $protected)) {
+                $arFile = PAGES_DIR . '/' . $fileToDelete;
+                $enFile = EN_DIR . '/' . $fileToDelete;
+                if (file_exists($arFile)) { @unlink($arFile); }
+                if (file_exists($enFile)) { @unlink($enFile); }
+            }
         }
 
-        // 2. Remove Cards from all listing pages
-        $subpageAr = $type === 'project' ? PAGES_DIR . '/projects.html' : PAGES_DIR . '/media.html';
-        $subpageEn = $type === 'project' ? EN_DIR . '/projects.html' : EN_DIR . '/media.html';
-        $homeAr = ROOT_DIR . '/index.html';
-        $homeEn = EN_DIR . '/index.html';
-
-        if (!empty($fileToDelete)) {
-            removeCardFromListing($subpageAr, $fileToDelete, $type);
-            removeCardFromListing($subpageEn, $fileToDelete, $type);
-            removeCardFromListing($homeAr, $fileToDelete, $type);
-            removeCardFromListing($homeEn, $fileToDelete, $type);
-            updateSitemap($fileToDelete, 'delete');
-        }
-
-        // 3. Remove from JSON
+        // 2. Remove from JSON storage pool first
         if ($foundIndex !== -1) {
             array_splice($data[$targetCollection], $foundIndex, 1);
             saveContentData($data);
         }
+
+        // 3. Update Sitemap
+        if (!empty($fileToDelete)) {
+            updateSitemap($fileToDelete, 'delete');
+        }
+
+        // 4. Cleanly rebuild both Homepage (3 cards) and Subpages (all remaining cards) deterministically
+        syncHomepageCards($type, $data[$targetCollection] ?? []);
+        syncSubpageCards($type, $data[$targetCollection] ?? [], true);
 
         ob_clean();
         header('Location: index.php?success=' . urlencode('deleted') . '&type=' . $type);
@@ -329,8 +442,18 @@ try {
     $title_en = (string)trim($_POST['title_en'] ?? '');
     $category_ar = (string)trim($_POST['category_ar'] ?? ($type === 'project' ? 'حكومي' : 'مشاريع حكومية'));
     $category_en = (string)trim($_POST['category_en'] ?? ($type === 'project' ? 'Government' : 'Government Projects'));
-    $date_ar = (string)trim($_POST['date_ar'] ?? 'أكتوبر 2026');
-    $date_en = (string)trim($_POST['date_en'] ?? 'October 2026');
+    $arMonthsList = [1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل', 5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس', 9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر'];
+    $currentDateAr = ($arMonthsList[(int)date('n')] ?? 'أكتوبر') . ' ' . date('Y');
+    $currentDateEn = date('F Y');
+
+    $date_ar = (string)trim($_POST['date_ar'] ?? '');
+    if (empty($date_ar)) {
+        $date_ar = $currentDateAr;
+    }
+    $date_en = (string)trim($_POST['date_en'] ?? '');
+    if (empty($date_en)) {
+        $date_en = $currentDateEn;
+    }
     $author_ar = (string)trim($_POST['author_ar'] ?? 'المكتب الإعلامي لشركة الهمام المتقدمة');
     $author_en = (string)trim($_POST['author_en'] ?? 'Al Humam Press Office');
     $scope_ar = (string)trim($_POST['scope_ar'] ?? '');
@@ -403,7 +526,27 @@ try {
 
     // 1. Handle Featured Image
     $image_path_relative = '';
-    if (isset($_FILES['image']) && is_array($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+
+    // Check for Base64 image payload from admin dashboard
+    if (!empty($_POST['image_file_data']) && strpos($_POST['image_file_data'], 'data:image/') === 0) {
+        if (preg_match('/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/', $_POST['image_file_data'], $matches)) {
+            $ext = strtolower($matches[1]);
+            if ($ext === 'jpeg') $ext = 'jpg';
+            $decodedData = base64_decode($matches[2]);
+            if ($decodedData !== false) {
+                $safeName = ($type === 'project' ? 'proj_' : 'news_') . time() . '_' . mt_rand(100, 999) . '.' . $ext;
+                $dest = IMAGES_ARTICLES_DIR . '/' . $safeName;
+                if (!is_dir(IMAGES_ARTICLES_DIR)) {
+                    @mkdir(IMAGES_ARTICLES_DIR, 0755, true);
+                }
+                if (@file_put_contents($dest, $decodedData)) {
+                    $image_path_relative = '../images/articles/' . $safeName;
+                }
+            }
+        }
+    }
+
+    if (empty($image_path_relative) && isset($_FILES['image']) && is_array($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $fileTmp = $_FILES['image']['tmp_name'];
         $fileNameOrig = $_FILES['image']['name'];
         $ext = strtolower(pathinfo($fileNameOrig, PATHINFO_EXTENSION));
@@ -434,6 +577,110 @@ try {
         $image_path_home = 'images/articles/news-gov.jpg';
     }
 
+    // Process Project Gallery Photos
+    $gallery = [];
+    if (!empty($_POST['gallery_data'])) {
+        $decoded = json_decode($_POST['gallery_data'], true);
+        if (is_array($decoded)) {
+            foreach ($decoded as $idx => $item) {
+                if (is_string($item) && strpos($item, 'data:image/') === 0) {
+                    if (preg_match('/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/', $item, $m)) {
+                        $ext = strtolower($m[1]);
+                        if ($ext === 'jpeg') $ext = 'jpg';
+                        $data = base64_decode($m[2]);
+                        if ($data !== false) {
+                            $safeName = 'gallery_' . time() . '_' . $idx . '_' . mt_rand(100, 999) . '.' . $ext;
+                            $dest = IMAGES_ARTICLES_DIR . '/' . $safeName;
+                            if (!is_dir(IMAGES_ARTICLES_DIR)) {
+                                @mkdir(IMAGES_ARTICLES_DIR, 0755, true);
+                            }
+                            if (@file_put_contents($dest, $data)) {
+                                $gallery[] = '../images/articles/' . $safeName;
+                            }
+                        }
+                    }
+                } elseif (is_string($item) && !empty(trim($item))) {
+                    $gallery[] = trim($item);
+                }
+            }
+        }
+    }
+    if (!empty($_FILES['gallery_files']['name'][0])) {
+        $uploadDir = IMAGES_ARTICLES_DIR . '/';
+        if (!is_dir($uploadDir)) @mkdir($uploadDir, 0755, true);
+        foreach ($_FILES['gallery_files']['tmp_name'] as $k => $tmp) {
+            if (!empty($tmp) && is_uploaded_file($tmp)) {
+                $origName = $_FILES['gallery_files']['name'][$k];
+                $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'avif'])) {
+                    $newName = 'gallery_' . time() . '_' . $k . '_' . mt_rand(100, 999) . '.' . $ext;
+                    if (@move_uploaded_file($tmp, $uploadDir . $newName)) {
+                        $gallery[] = '../images/articles/' . $newName;
+                    }
+                }
+            }
+        }
+    }
+    // Only restore previous gallery if gallery_data was never sent; if submitted as empty, honor user deletion
+    if ($is_edit && !isset($_POST['gallery_data']) && empty($gallery) && !empty($existingItem['gallery'])) {
+        $gallery = $existingItem['gallery'];
+    }
+
+    $gallery_html_ar = '';
+    $gallery_html_en = '';
+    if (!empty($gallery) && is_array($gallery)) {
+        $gallery_html_ar = '
+            <div class="gallery-section">
+                <div class="gallery-header">
+                    <h3 class="gallery-title" data-en="Project Gallery" data-ar="معرض صور المشروع">معرض صور المشروع</h3>
+                    <div class="gallery-nav-controls">
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="gallery-slider-wrapper">
+                    <div class="gallery-slider">';
+        $gallery_html_en = '
+            <div class="gallery-section">
+                <div class="gallery-header">
+                    <h3 class="gallery-title" data-en="Project Gallery" data-ar="معرض صور المشروع">Project Gallery</h3>
+                    <div class="gallery-nav-controls">
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="gallery-slider-wrapper">
+                    <div class="gallery-slider">';
+        foreach ($gallery as $idx => $gImg) {
+            $gallery_html_ar .= '
+                        <div class="gallery-slide gallery-item" data-gallery-index="' . $idx . '">
+                            <img src="' . htmlspecialchars($gImg, ENT_QUOTES, 'UTF-8') . '" loading="lazy" alt="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . ' - صورة ' . ($idx + 1) . '">
+                            <div class="gallery-item__badge" title="تكبير الصورة"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div>
+                        </div>';
+            $gallery_html_en .= '
+                        <div class="gallery-slide gallery-item" data-gallery-index="' . $idx . '">
+                            <img src="' . htmlspecialchars($gImg, ENT_QUOTES, 'UTF-8') . '" loading="lazy" alt="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . ' - Image ' . ($idx + 1) . '">
+                            <div class="gallery-item__badge" title="Enlarge image"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div>
+                        </div>';
+        }
+        $gallery_html_ar .= '
+                    </div>
+                </div>
+            </div>';
+        $gallery_html_en .= '
+                    </div>
+                </div>
+            </div>';
+    }
+
     // 2. Generate or Keep File Name
     $file_name = '';
     if ($is_edit) {
@@ -459,15 +706,22 @@ try {
     $en_file_path = EN_DIR . '/' . $file_name;
 
     // 3. Format Content for Both Languages using Safe Rich Formatting
+    // Both Arabic and English contents are completely independent with their own chosen inline images
+    $content_ar = extractAndSaveInlineImages($content_ar, 'inline_ar');
+    $content_en = extractAndSaveInlineImages($content_en, 'inline_en');
+
     $ar_paragraphs_html = sanitizeArticleHtml($content_ar);
     if (empty($ar_paragraphs_html)) {
-        $ar_paragraphs_html = "                <p>" . htmlspecialchars($excerpt_ar, ENT_QUOTES, 'UTF-8') . "</p>\\n";
+        $ar_paragraphs_html = "                <p>" . htmlspecialchars($excerpt_ar, ENT_QUOTES, 'UTF-8') . "</p>\n";
     }
+    $ar_paragraphs_html = preg_replace('/(?:\s*<\/div>\s*)+$/i', '', trim($ar_paragraphs_html));
 
     $en_paragraphs_html = sanitizeArticleHtml($content_en);
     if (empty($en_paragraphs_html)) {
-        $en_paragraphs_html = "                <p>" . htmlspecialchars($excerpt_en, ENT_QUOTES, 'UTF-8') . "</p>\\n";
+        $en_intro = !empty($excerpt_en) ? $excerpt_en : (!empty($title_en) ? $title_en : 'Official company publication and details.');
+        $en_paragraphs_html = "                <p>" . htmlspecialchars($en_intro, ENT_QUOTES, 'UTF-8') . "</p>\n";
     }
+    $en_paragraphs_html = preg_replace('/(?:\s*<\/div>\s*)+$/i', '', trim($en_paragraphs_html));
 
     $back_url = $type === 'project' ? 'projects.html' : 'media.html';
     $back_text_ar = $type === 'project' ? 'العودة للمشاريع' : 'العودة للمركز الإعلامي';
@@ -573,7 +827,7 @@ try {
         <div class="article-body" id="articleBody">
             <div class="article-content-wrapper">
 ' . $ar_paragraphs_html . '
-            </div>
+            </div>' . $gallery_html_ar . '
         </div>
         <div class="article-back">
             <a href="' . htmlspecialchars($back_url, ENT_QUOTES, 'UTF-8') . '" class="svc-cta__btn" data-en="' . htmlspecialchars($back_text_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($back_text_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($back_text_ar, ENT_QUOTES, 'UTF-8') . '</a>
@@ -724,7 +978,7 @@ try {
         <div class="article-body" id="articleBody">
             <div class="article-content-wrapper">
 ' . $en_paragraphs_html . '
-            </div>
+            </div>' . $gallery_html_en . '
         </div>
         <div class="article-back">
             <a href="' . htmlspecialchars($back_url, ENT_QUOTES, 'UTF-8') . '" class="svc-cta__btn" data-en="' . htmlspecialchars($back_text_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($back_text_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($back_text_en, ENT_QUOTES, 'UTF-8') . '</a>
@@ -782,8 +1036,8 @@ try {
     $en_final_html = applySiteTemplate($en_page_html, $en_template_source, 'pages', $file_name, $type);
 
     // Write HTML files atomically
-    @file_put_contents($ar_file_path, $ar_final_html, LOCK_EX);
-    @file_put_contents($en_file_path, $en_final_html, LOCK_EX);
+    @file_put_contents($ar_file_path, $ar_final_html);
+    @file_put_contents($en_file_path, $en_final_html);
 
     // 6. Multi-Page Card Management
     $subpageAr = $type === 'project' ? PAGES_DIR . '/projects.html' : PAGES_DIR . '/media.html';
@@ -850,95 +1104,8 @@ try {
                     </div>
                 </article>';
 
-        // Inject into Subpages ONLY
-        injectCardIntoGrid($subpageAr, 'media__grid', $card_ar_sub, $file_name, $type);
-        injectCardIntoGrid($subpageEn, 'media__grid', $card_en_sub, $file_name, $type);
-
-        // HOMEPAGE ISOLATION:
-        // Do NOT inject new cards into index.html / en/index.html!
-        // Only if editing an item that already exists on the homepage, update its card in place.
-        if ($is_edit) {
-            $wasOnHomeAr = removeCardFromListing($homeAr, $file_name, $type);
-            if ($wasOnHomeAr) {
-                injectCardIntoGrid($homeAr, 'media__grid', $card_ar_home, $file_name, $type);
-            }
-            $wasOnHomeEn = removeCardFromListing($homeEn, $file_name, $type);
-            if ($wasOnHomeEn) {
-                injectCardIntoGrid($homeEn, 'media__grid', $card_en_home, $file_name, $type);
-            }
-        }
-    } else {
-        // 6.1 Arabic Project Card (Subpage: pages/projects.html)
-        $card_ar_sub = '
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url(\'' . htmlspecialchars($image_path_relative, ENT_QUOTES, 'UTF-8') . '\'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '</span>
-                            <h3 data-en="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '</h3>
-                            <p data-en="' . htmlspecialchars($scope_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '</p>
-                        </div>
-                        <a href="' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>
-                    </div>
-                </div>';
-
-        // 6.2 English Project Card (Subpage: en/projects.html)
-        $card_en_sub = '
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url(\'' . htmlspecialchars($image_path_relative, ENT_QUOTES, 'UTF-8') . '\'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '</span>
-                            <h3 data-en="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '</h3>
-                            <p data-en="' . htmlspecialchars($scope_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '</p>
-                        </div>
-                        <a href="' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>
-                    </div>
-                </div>';
-
-        // 6.3 Arabic Project Card for Homepage (index.html) - only if updating an existing homepage card
-        $card_ar_home = '
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url(\'' . htmlspecialchars($image_path_home, ENT_QUOTES, 'UTF-8') . '\'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '</span>
-                            <h3 data-en="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '</h3>
-                            <p data-en="' . htmlspecialchars($scope_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '</p>
-                        </div>
-                        <a href="pages/' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">اقرأ المزيد</a>
-                    </div>
-                </div>';
-
-        // 6.4 English Project Card for Homepage (en/index.html) - only if updating an existing homepage card
-        $card_en_home = '
-                <div class="project-card" data-aos="fade-up">
-                    <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url(\'' . htmlspecialchars($image_path_relative, ENT_QUOTES, 'UTF-8') . '\'); background-size: cover; background-position: center;">
-                        <div class="project-card__content">
-                            <span class="project-card__tag" data-en="' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($category_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($category_en, ENT_QUOTES, 'UTF-8') . '</span>
-                            <h3 data-en="' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($title_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($title_en, ENT_QUOTES, 'UTF-8') . '</h3>
-                            <p data-en="' . htmlspecialchars($scope_en, ENT_QUOTES, 'UTF-8') . '" data-ar="' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($scope_ar, ENT_QUOTES, 'UTF-8') . '</p>
-                        </div>
-                        <a href="' . htmlspecialchars($file_name, ENT_QUOTES, 'UTF-8') . '" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">Read More</a>
-                    </div>
-                </div>';
-
-        // Inject into Subpages ONLY
-        injectCardIntoGrid($subpageAr, 'projects__grid', $card_ar_sub, $file_name, $type);
-        injectCardIntoGrid($subpageEn, 'projects__grid', $card_en_sub, $file_name, $type);
-
-        // HOMEPAGE ISOLATION:
-        // Do NOT inject new cards into index.html / en/index.html!
-        if ($is_edit) {
-            $wasOnHomeAr = removeCardFromListing($homeAr, $file_name, $type);
-            if ($wasOnHomeAr) {
-                injectCardIntoGrid($homeAr, 'projects__grid', $card_ar_home, $file_name, $type);
-            }
-            $wasOnHomeEn = removeCardFromListing($homeEn, $file_name, $type);
-            if ($wasOnHomeEn) {
-                injectCardIntoGrid($homeEn, 'projects__grid', $card_en_home, $file_name, $type);
-            }
-        }
+        // Handled deterministically below via syncHomepageCards and syncSubpageCards
     }
-
-    cleanAllSiteListingPages();
 
     // 7. Update Sitemap.xml for Both Locs
     updateSitemap($file_name, $is_edit ? 'edit' : 'add');
@@ -958,6 +1125,7 @@ try {
         'scope_ar' => $scope_ar,
         'scope_en' => $scope_en,
         'image' => $image_path_relative,
+        'gallery' => $gallery,
         'excerpt_ar' => $excerpt_ar,
         'excerpt_en' => $excerpt_en,
         'content_ar' => $content_ar,
@@ -971,6 +1139,10 @@ try {
         array_unshift($data[$targetCollection], $entry);
     }
     saveContentData($data);
+
+    // 9. Deterministically Synchronize Homepage (exact 3 cards) and Subpages (all cards)
+    syncHomepageCards($type, $data[$targetCollection]);
+    syncSubpageCards($type, $data[$targetCollection], true);
 
     // 9. Redirect with success message
     $successAction = $is_edit ? 'updated' : 'published';

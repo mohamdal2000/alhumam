@@ -762,34 +762,61 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         // 10. Display and Scroll
-        dynSection.style.display = 'block';
-        const currentSvcTitle = (data.title && data.title[lang]) || data.title || '';
-        syncUrlWithState(currentSvcTitle);
+        dynSection.style.display = "block";
+        const currentSvcTitle = (data.title && data.title[lang]) || data.title || "";
+        
+        // Update document title dynamically
+        if (currentSvcTitle) {
+            const brandSuffix = currentLang === 'ar' ? ' | شركة الهمام المتقدمة للمقاولات' : ' | Al Humam Advanced Contracting';
+            document.title = currentSvcTitle + brandSuffix;
+        }
 
         if (shouldScroll) {
-            setTimeout(() => {
-                const headerOffset = window.innerWidth <= 768 ? 130 : 105;
-                const rect = dynSection.getBoundingClientRect();
-                const targetY = window.pageYOffset + rect.top - headerOffset;
-                window.scrollTo({
-                    top: Math.max(0, targetY),
-                    behavior: 'smooth'
-                });
-            }, 100);
+            triggerSmoothScroll(120);
         }
+
+        // Delay URL state replacement until after scroll is underway so mobile browsers do not abort animation
+        setTimeout(() => {
+            syncUrlWithState(currentSvcTitle);
+        }, 500);
     }
     window.showDynamicServiceArticle = showDynamicServiceArticle;
 
-    // Service card click listener - Always navigate directly to dedicated service page (matching footer links exactly)
-    document.querySelectorAll('.service-card').forEach(card => {
-        card.style.cursor = 'pointer';
-        card.addEventListener('click', (e) => {
-            const anchor = e.target.closest('a');
-            if (anchor && anchor.getAttribute('href')) return;
+    let _scrollTimer = null;
+    function triggerSmoothScroll(delay = 100) {
+        if (_scrollTimer) clearTimeout(_scrollTimer);
+        _scrollTimer = setTimeout(scrollToServiceArticle, delay);
+    }
 
-            let id = card.getAttribute('data-service');
+    // Helper function to smooth scroll accurately to service article taking fixed header into account
+    function scrollToServiceArticle() {
+        const dynSection = document.getElementById("dynamic-service-article") ||
+                           document.getElementById("excavation-article") ||
+                           document.querySelector(".svc-featured-article");
+        if (!dynSection) return;
+
+        const header = document.querySelector(".header") || document.getElementById("header");
+        const headerOffset = header ? (header.getBoundingClientRect().height + 15) : (window.innerWidth <= 768 ? 130 : 100);
+        const rect = dynSection.getBoundingClientRect();
+        const targetY = window.pageYOffset + rect.top - headerOffset;
+
+        window.scrollTo({
+            top: Math.max(0, targetY),
+            behavior: "smooth"
+        });
+    }
+    window.scrollToServiceArticle = scrollToServiceArticle;
+
+    // Service card click listener — Smooth scroll to article if on services page, or navigate with auto-scroll
+    document.querySelectorAll(".service-card").forEach(card => {
+        card.style.cursor = "pointer";
+        card.addEventListener("click", (e) => {
+            const anchor = e.target.closest("a");
+            if (anchor && anchor.getAttribute("href")) return;
+
+            let id = card.getAttribute("data-service");
             if (!id) {
-                const titleEl = card.querySelector('.service-card__title');
+                const titleEl = card.querySelector(".service-card__title");
                 if (titleEl) {
                     const title = titleEl.textContent.trim();
                     id = serviceMap[title];
@@ -798,34 +825,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!id) return;
 
-            const pathLower = window.location.pathname.toLowerCase();
-            const currentFileMatch = pathLower.match(/service-([a-z0-9_-]+)\.html/i);
-            const currentFileId = currentFileMatch ? currentFileMatch[1] : null;
+            const dynSection = document.getElementById("dynamic-service-article");
 
-            // If already on this exact service page, scroll smoothly to its article section
-            if (currentFileId === id) {
-                const dynSection = document.getElementById('dynamic-service-article');
-                if (dynSection) {
-                    const headerOffset = window.innerWidth <= 768 ? 130 : 105;
-                    const rect = dynSection.getBoundingClientRect();
-                    const targetY = window.pageYOffset + rect.top - headerOffset;
-                    window.scrollTo({
-                        top: Math.max(0, targetY),
-                        behavior: 'smooth'
-                    });
-                }
+            // If we are already on a page that has the dynamic service article (services.html or service-*.html):
+            if (dynSection) {
+                e.preventDefault();
+                showDynamicServiceArticle(id, currentLang, true);
                 return;
             }
 
-            // Otherwise, navigate to the dedicated service page (matching footer links behavior)
-            const isPagesDir = pathLower.includes('/pages/') || pathLower.includes('\\pages\\');
-            const isEnDir = pathLower.includes('/en/') || pathLower.includes('\\en\\');
+            // Otherwise (e.g. from homepage index.html), set auto-scroll session intent and navigate
+            try {
+                sessionStorage.setItem('service_auto_scroll', '1');
+            } catch (e) {}
+
+            const pathLower = window.location.pathname.toLowerCase();
+            const isPagesDir = pathLower.includes("/pages/") || pathLower.includes("\\pages\\");
+            const isEnDir = pathLower.includes("/en/") || pathLower.includes("\\en\\");
 
             let targetPage;
-            if (isPagesDir || isEnDir) {
-                targetPage = `service-${id}.html`;
+            if (isEnDir) {
+                targetPage = `services.html?id=${id}&scroll=1`;
+            } else if (isPagesDir) {
+                targetPage = `services.html?id=${id}&scroll=1`;
             } else {
-                targetPage = `pages/service-${id}.html`;
+                targetPage = `pages/services.html?id=${id}&scroll=1`;
             }
 
             window.location.href = targetPage;
@@ -833,61 +857,64 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Back to Services buttons for dynamic service article (top and bottom below CTA)
-    document.querySelectorAll('.dyn-article-close').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+    document.querySelectorAll(".dyn-article-close").forEach(btn => {
+        btn.addEventListener("click", (e) => {
             e.preventDefault();
-            const servicesGrid = document.getElementById('services');
+            const servicesGrid = document.getElementById("services");
             if (servicesGrid) {
-                servicesGrid.scrollIntoView({ behavior: 'smooth' });
+                servicesGrid.scrollIntoView({ behavior: "smooth" });
             }
         });
     });
 
     // Auto-fill contact form subject if service param is present
     const contactUrlParams = new URLSearchParams(window.location.search);
-    const serviceParam = contactUrlParams.get('service');
+    const serviceParam = contactUrlParams.get("service");
     if (serviceParam) {
-        const subjectInput = document.querySelector('input[name="subject"]');
+        const subjectInput = document.querySelector("input[name=\"subject\"]");
         if (subjectInput && !subjectInput.value) {
             const svcData = window.servicesData ? window.servicesData[serviceParam] : null;
             const svcTitle = svcData ? ((svcData.title && svcData.title[currentLang]) || svcData.title) : serviceParam;
-            subjectInput.value = currentLang === 'ar' ? `طلب استشارة ودراسة مشروع: ${svcTitle}` : `Consultation & Study Request: ${svcTitle}`;
+            subjectInput.value = currentLang === "ar" ? `طلب استشارة ودراسة مشروع: ${svcTitle}` : `Consultation & Study Request: ${svcTitle}`;
         }
     }
 
     // Initialize Services page article (Excavation by default, or dedicated service from filename / URL parameter)
-    const dynSection = document.getElementById('dynamic-service-article');
+    const dynSection = document.getElementById("dynamic-service-article");
     if (dynSection && window.servicesData) {
         const pathLower = window.location.pathname.toLowerCase();
         const fileMatch = pathLower.match(/service-([a-z0-9_-]+)\.html/i);
         const fileServiceId = fileMatch ? fileMatch[1] : null;
 
         const pageUrlParams = new URLSearchParams(window.location.search);
-        const requestedId = pageUrlParams.get('id');
+        const requestedId = pageUrlParams.get("id");
+        
+        let shouldAutoScroll = pageUrlParams.get("scroll") === "1" || 
+                               pageUrlParams.has("scroll") || 
+                               window.location.hash.includes("article") || 
+                               window.location.hash.includes("dynamic");
 
-        let initialServiceId = 'excavation';
-        let shouldAutoScroll = false;
+        try {
+            if (sessionStorage.getItem('service_auto_scroll') === '1') {
+                shouldAutoScroll = true;
+                sessionStorage.removeItem('service_auto_scroll');
+            }
+        } catch (e) {}
 
-        if (fileServiceId && window.servicesData[fileServiceId]) {
-            initialServiceId = fileServiceId;
-            shouldAutoScroll = false;
-        } else if (requestedId && window.servicesData[requestedId]) {
+        let initialServiceId = "excavation";
+
+        if (requestedId && window.servicesData[requestedId]) {
             initialServiceId = requestedId;
+            shouldAutoScroll = true; // When requested by id in URL, always auto-scroll down
+        } else if (fileServiceId && window.servicesData[fileServiceId]) {
+            initialServiceId = fileServiceId;
             shouldAutoScroll = true;
         }
 
-        // Display active service article
-        showDynamicServiceArticle(initialServiceId, currentLang, shouldAutoScroll);
+        // Display active service article without instant scroll on render
+        showDynamicServiceArticle(initialServiceId, currentLang, false);
         if (shouldAutoScroll) {
-            setTimeout(() => {
-                const headerOffset = window.innerWidth <= 768 ? 130 : 105;
-                const rect = dynSection.getBoundingClientRect();
-                const targetY = window.pageYOffset + rect.top - headerOffset;
-                window.scrollTo({
-                    top: Math.max(0, targetY),
-                    behavior: 'smooth'
-                });
-            }, 250);
+            triggerSmoothScroll(250);
         }
     }
 
@@ -1792,3 +1819,166 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 });
+
+
+/* ============ PROJECTS MODERN SLIDER & DYNAMIC FETCH INTERACTION ============ */
+function initProjectsSlider() {
+    var slider = document.getElementById("projectsSlider");
+    if (!slider) return;
+
+    var btnLeft = document.querySelector(".projects-slider-btn--prev");
+    var btnRight = document.querySelector(".projects-slider-btn--next");
+    if (!btnLeft || !btnRight) return;
+
+    var currentPath = window.location.pathname.toLowerCase();
+    var isEn = currentPath.includes("/en/") || currentPath.includes("\\en\\");
+    var isRTL = document.documentElement.getAttribute("dir") === "rtl" || document.documentElement.lang === "ar" || !isEn;
+
+    // Update accessible titles based on language
+    if (isRTL) {
+        btnLeft.setAttribute("title", "المشاريع التالية");
+        btnLeft.setAttribute("aria-label", "المشاريع التالية");
+        btnRight.setAttribute("title", "المشاريع السابقة");
+        btnRight.setAttribute("aria-label", "المشاريع السابقة");
+    } else {
+        btnLeft.setAttribute("title", "Previous Projects");
+        btnLeft.setAttribute("aria-label", "Previous Projects");
+        btnRight.setAttribute("title", "Next Projects");
+        btnRight.setAttribute("aria-label", "Next Projects");
+    }
+
+    function getStep() {
+        var card = slider.querySelector(".project-card");
+        return card ? (card.offsetWidth + 24) : 340;
+    }
+
+    function moveSlider(direction) {
+        var step = getStep();
+        var maxScroll = slider.scrollWidth - slider.clientWidth;
+        if (maxScroll <= 5) return;
+
+        var curScroll = slider.scrollLeft;
+
+        if (isRTL) {
+            // Modern Chromium / Safari in RTL: scrollLeft ranges from 0 down to -maxScroll
+            var absScroll = Math.abs(curScroll);
+
+            if (direction === "left") {
+                // Moving Left (revealing newer / further cards)
+                if (absScroll >= maxScroll - 20) {
+                    // Loop back to start (rightmost card 1)
+                    slider.scrollTo({ left: 0, behavior: "smooth" });
+                } else {
+                    slider.scrollBy({ left: -step, behavior: "smooth" });
+                }
+            } else if (direction === "right") {
+                // Moving Right (returning towards beginning)
+                if (absScroll <= 20) {
+                    // Loop to the far left (last card)
+                    slider.scrollTo({ left: -maxScroll, behavior: "smooth" });
+                } else {
+                    slider.scrollBy({ left: step, behavior: "smooth" });
+                }
+            }
+        } else {
+            // LTR English: scrollLeft ranges from 0 to maxScroll
+            if (direction === "right") {
+                if (curScroll >= maxScroll - 20) {
+                    slider.scrollTo({ left: 0, behavior: "smooth" });
+                } else {
+                    slider.scrollBy({ left: step, behavior: "smooth" });
+                }
+            } else if (direction === "left") {
+                if (curScroll <= 20) {
+                    slider.scrollTo({ left: maxScroll, behavior: "smooth" });
+                } else {
+                    slider.scrollBy({ left: -step, behavior: "smooth" });
+                }
+            }
+        }
+    }
+
+    btnLeft.onclick = function(e) {
+        e.preventDefault();
+        moveSlider("left");
+    };
+
+    btnRight.onclick = function(e) {
+        e.preventDefault();
+        moveSlider("right");
+    };
+
+    // Keyboard support when focused
+    slider.setAttribute("tabindex", "0");
+    slider.addEventListener("keydown", function(e) {
+        if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            moveSlider("left");
+        } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            moveSlider("right");
+        }
+    });
+
+    // Desktop interaction is strictly via navigation buttons (no mouse drag).
+    // Mobile interaction uses 100% standard native touch swipe (overflow-x + scroll-snap)
+    // where the finger grabs and moves cards in standard directional alignment.
+
+    // ========== DYNAMIC CONTENT POOL FETCH & SYNC ("وجلب مشاريع") ==========
+    var contentUrl = isEn ? "../data/content.json" : "data/content.json";
+    fetch(contentUrl)
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(data) {
+            if (!data || !Array.isArray(data.projects)) return;
+            var existingLinks = Array.from(slider.querySelectorAll(".project-card a.project-card__link"))
+                .map(function(a) { return a.getAttribute("href") || ""; });
+
+            data.projects.forEach(function(proj) {
+                var fileName = proj.file || (proj.id + ".html");
+                var href = isEn ? fileName : ("pages/" + fileName);
+                var isPresent = existingLinks.some(function(l) { return l.indexOf(fileName) !== -1; });
+                if (!isPresent) {
+                    var card = document.createElement("div");
+                    card.className = "project-card";
+                    card.setAttribute("data-aos", "fade-up");
+
+                    var title = isEn ? (proj.title_en || proj.title || "") : (proj.title_ar || proj.title || "");
+                    var tag = isEn ? (proj.category_en || proj.category || "") : (proj.category_ar || proj.category || "");
+                    var scope = isEn ? (proj.scope_en || proj.scope || "") : (proj.scope_ar || proj.scope || "");
+                    var btnText = isEn ? "Read More" : "اقرأ المزيد";
+
+                    var img = proj.image || "";
+                    if (!img.startsWith("http") && !img.startsWith("../") && isEn) {
+                        img = "../" + img;
+                    }
+                    if (img.startsWith("../") && !isEn) {
+                        img = img.replace(/^\.\.\//, "");
+                    }
+
+                    card.innerHTML = `
+                        <div class="project-card__img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.85)), url('${img}'); background-size: cover; background-position: center;">
+                            <div class="project-card__content">
+                                <span class="project-card__tag" data-en="${proj.category_en || tag}" data-ar="${proj.category_ar || tag}">${tag}</span>
+                                <h3 data-en="${proj.title_en || title}" data-ar="${proj.title_ar || title}">${title}</h3>
+                                <p data-en="${proj.scope_en || scope}" data-ar="${proj.scope_ar || scope}">${scope}</p>
+                            </div>
+                            <a href="${href}" class="project-card__link" data-en="Read More" data-ar="اقرأ المزيد">${btnText}</a>
+                        </div>
+                    `;
+                    slider.appendChild(card);
+                }
+            });
+            if (window.AOS && typeof window.AOS.refresh === "function") {
+                window.AOS.refresh();
+            }
+        })
+        .catch(function() {
+            /* Graceful fallback: static cards remain fully active */
+        });
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initProjectsSlider);
+} else {
+    initProjectsSlider();
+}

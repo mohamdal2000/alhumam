@@ -537,4 +537,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://alhumam.sa/pages/article-innovation-and-quality.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/article-innovation-and-quality.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alhumam.sa/en/article-innovation-and-quality.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/article-innovation-and-quality.html"/>
+    <lastmod>2026-10-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alhumam.sa/en/article-innovation-and-quality.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alhumam.sa/en/article-innovation-and-quality.html"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alhumam.sa/pages/article-innovation-and-quality.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alhumam.sa/pages/article-innovation-and-quality.html"/>
+    <lastmod>2026-10-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

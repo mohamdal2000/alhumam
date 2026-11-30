@@ -1,6 +1,6 @@
 <?php
 /**
- * Al Humam Advanced Contracting — Secure Configuration File
+ * Al Humam Advanced Contracting – Secure Configuration File
  *
  * This configuration file isolates sensitive credentials from execution logic.
  * For production deployment, set environment variables or update the values below.
@@ -15,17 +15,17 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
 return [
     // Database Configuration (PDO)
     'db' => [
-        'host'    => getenv('DB_HOST') ?: 'localhost',
-        'name'    => getenv('DB_NAME') ?: 'alhumam_advanced',
-        'user'    => getenv('DB_USER') ?: 'alhumam_db_user',
-        'pass'    => getenv('DB_PASS') ?: '',
+        'host'    => getenv('DB_HOST') ?: 'sql301.ezyro.com,
+        'name'    => getenv('DB_NAME') ?: 'ezyro_43176902_alhumam',
+        'user'    => getenv('DB_USER') ?: 'ezyro_43176902',
+        'pass'    => getenv('DB_PASS') ?: 'Nero@7944874',
         'charset' => 'utf8mb4',
     ],
 
     // Email Notification Configuration
     'mail' => [
         'admin_email' => getenv('ADMIN_EMAIL') ?: 'info@alhumam.sa',
-        'sender_name' => 'شركة الهمام المتقدمة للمقاولات | Al Humam Advanced',
+        'sender_name' => 'شركة الهمام المتقدمة | Al Humam Advanced',
         'sender_mail' => 'noreply@alhumam.sa',
     ],
 

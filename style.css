@@ -1932,18 +1932,33 @@ html[lang="ar"] .partners__track {
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    transition: var(--transition);
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.media-card:hover .media-card__link,
+.media-card.test-hover .media-card__link,
+.media-card.is-hovered .media-card__link,
+.media-card__link:hover {
+    background: var(--accent, #c8a45a) !important;
+    color: #ffffff !important;
+    border-color: var(--accent, #c8a45a) !important;
+    box-shadow: 0 4px 14px rgba(200, 164, 90, 0.45) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
 }
 
 .media-card__link:hover {
-    color: var(--accent-hover) !important;
-    transform: translateX(-4px);
-}
-
-[dir="ltr"] .media-card__link:hover {
-    transform: translateX(4px);
+    background: var(--accent-hover, #d4b36a) !important;
+    border-color: var(--accent-hover, #d4b36a) !important;
+    box-shadow: 0 6px 18px rgba(200, 164, 90, 0.6) !important;
+    transform: translateY(-1px);
 }
 
 [dir="ltr"] .media-card__title {
@@ -2957,7 +2972,9 @@ html[lang="ar"] .partners__track {
 /* ==========================================
    FEATURED SERVICE ARTICLE (Excavation & Shoring)
    ========================================== */
-.svc-featured-article {
+.svc-featured-article,
+#dynamic-service-article {
+    scroll-margin-top: 110px !important;
     padding: 40px 0 120px;
     position: relative;
 }
@@ -4611,6 +4628,15 @@ html[data-theme="light"] .service-card__desc {
     color: #4a4848 !important;
 }
 
+html[data-theme="light"] .service-card .service-card__link {
+    color: #8a642a !important;
+}
+
+html[data-theme="light"] .service-card:hover .service-card__link,
+html[data-theme="light"] .service-card--active .service-card__link {
+    color: #1a1a1a !important;
+}
+
 html[data-theme="light"] .hamburger span {
     background: #1a1a1a;
 }
@@ -5905,20 +5931,46 @@ html[data-theme="dark"] .media-card__link,
     text-decoration: none !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 4px !important;
-    transition: var(--transition) !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 6px 14px !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-html[data-theme="dark"] .media__grid .media-card__link:hover,
-html[data-theme="dark"] .media-card__link:hover,
-.media__grid .media-card__link:hover,
-.media-card__link:hover {
-    color: #ffffff !important;
-}
-
+/* Card Hover & Link Hover: Transform "Read More" into Golden Button with White Text across All Themes */
+html[data-theme="light"] .media-card:hover .media-card__link,
+html[data-theme="light"] .media__grid .media-card:hover .media-card__link,
+html[data-theme="dark"] .media-card:hover .media-card__link,
+html[data-theme="dark"] .media__grid .media-card:hover .media-card__link,
+.media-card:hover .media-card__link,
+.media__grid .media-card:hover .media-card__link,
+html[data-theme="light"] .media-card__link:hover,
 html[data-theme="light"] .media__grid .media-card__link:hover,
-html[data-theme="light"] .media-card__link:hover {
-    color: #6e6e73 !important;
+html[data-theme="dark"] .media-card__link:hover,
+html[data-theme="dark"] .media__grid .media-card__link:hover,
+.media-card__link:hover,
+.media__grid .media-card__link:hover {
+    background: var(--accent, #c8a45a) !important;
+    color: #ffffff !important;
+    border-color: var(--accent, #c8a45a) !important;
+    box-shadow: 0 4px 14px rgba(200, 164, 90, 0.45) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    transform: none !important;
+}
+
+/* Direct link hover interactive pop */
+html[data-theme="light"] .media-card__link:hover,
+html[data-theme="dark"] .media-card__link:hover,
+.media-card__link:hover {
+    background: var(--accent-hover, #d4b36a) !important;
+    border-color: var(--accent-hover, #d4b36a) !important;
+    box-shadow: 0 6px 18px rgba(200, 164, 90, 0.6) !important;
+    transform: translateY(-1px) !important;
 }
 
 
@@ -6643,4 +6695,136 @@ html[data-theme="light"] .svc-process-card p {
 .highlight-gold {
     color: var(--accent, #c8a45a) !important;
     font-weight: 600;
+}
+
+
+/* ============ PROJECTS MODERN SLIDER (+15% HEIGHT) ============ */
+.projects-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+.projects-slider-nav {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.projects-slider-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(18, 28, 43, 0.45);
+    border: 1.5px solid rgba(200, 164, 90, 0.45);
+    color: #c8a45a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    outline: none;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+.projects-slider-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    fill: none;
+    transition: transform 0.2s ease;
+}
+.projects-slider-btn:hover {
+    background: #c8a45a;
+    color: #121824;
+    border-color: #c8a45a;
+    transform: scale(1.08);
+    box-shadow: 0 6px 20px rgba(200, 164, 90, 0.4);
+}
+.projects-slider-btn:active {
+    transform: scale(0.96);
+}
+.projects-slider-wrapper {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+.projects-slider {
+    display: flex !important;
+    grid-template-columns: none !important;
+    gap: 24px !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 8px 4px 24px 4px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y pinch-zoom;
+    overscroll-behavior-x: contain;
+    cursor: default;
+}
+.projects-slider::-webkit-scrollbar {
+    display: none;
+}
+.projects-slider .project-card {
+    flex: 0 0 calc((100% - 48px) / 3) !important;
+    min-width: 300px;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    background: #162436;
+    border: 1.5px solid rgba(200, 164, 90, 0.28);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.projects-slider .project-card:hover {
+    transform: translateY(-8px);
+    border-color: #c8a45a;
+    box-shadow: 0 16px 40px rgba(200, 164, 90, 0.25);
+}
+/* Enhanced slider card height (+15% to +20% over 260px) */
+#projects .projects-slider .project-card__img,
+.projects-slider .project-card__img {
+    height: 315px !important;
+    border-radius: 14px;
+    overflow: hidden;
+}
+@media (max-width: 1024px) {
+    .projects-slider .project-card {
+        flex: 0 0 calc((100% - 20px) / 2) !important;
+        min-width: 280px;
+    }
+}
+@media (max-width: 640px) {
+    .projects-slider .project-card {
+        flex: 0 0 88% !important;
+        min-width: 260px;
+    }
+}
+
+/* Projects Slider Light Theme Adaptations */
+html[data-theme="light"] .projects-slider .project-card {
+    background: #ffffff !important;
+    border: 1.5px solid rgba(184, 137, 63, 0.35) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-theme="light"] .projects-slider .project-card:hover {
+    border-color: #b8893f !important;
+    box-shadow: 0 14px 34px rgba(184, 137, 63, 0.22) !important;
+}
+html[data-theme="light"] .projects-slider-btn {
+    background: rgba(255, 255, 255, 0.75) !important;
+    border: 1.5px solid rgba(184, 137, 63, 0.45) !important;
+    color: #b8893f !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+html[data-theme="light"] .projects-slider-btn:hover {
+    background: #b8893f !important;
+    color: #ffffff !important;
+    border-color: #b8893f !important;
+    box-shadow: 0 4px 16px rgba(184, 137, 63, 0.3) !important;
 }

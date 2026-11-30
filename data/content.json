@@ -1,40 +1,82 @@
 {
   "articles": [
     {
+      "id": "article-innovation-and-quality",
+      "type": "article",
+      "title_ar": "الابتكار وجودة الهندسة: ركائز أساسية لتطوير البنية التحتية في المملكة",
+      "title_en": "Innovation and Engineering Quality: Fundamental Pillars for Infrastructure",
+      "category_ar": "أخبار هندسية",
+      "category_en": "Engineering News",
+      "date_ar": "أكتوبر 2026",
+      "date_en": "October 2026",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Media Office",
+      "image": "../images/articles/premium_photo-1681691757922-6d8b206abedc.avif",
+      "excerpt_ar": "الجمع بين الدقة الهندسية المتقدمة والإدارة الفعّالة للمشاريع لتنفيذ بنية تحتية مستدامة تتماشى مع رؤية المملكة 2030.",
+      "excerpt_en": "Combining advanced engineering precision with efficient project management to deliver sustainable infrastructure.",
+      "content_ar": "<p>في ظل التطور المتسارع الذي تشهده مشاريع البنية التحتية والإنشاءات في المملكة العربية السعودية، تبرز <strong class=\"gold-text\">شركة الهمام المتقدمة للمقاولات</strong> كنموذج رائد للجمع بين الدقة الهندسية المتقدمة والإدارة الفعّالة للمشاريع.</p>\n<h3>ركائز الجودة والابتكار</h3>\n<ul>\n  <li>تطبيق حلول النمذجة ثلاثية ورباعية الأبعاد (BIM) في كافة مراحل التخطيط والتنفيذ.</li>\n  <li>الرقابة الميدانية الذكية وفحص الجودة وفق أعلى المعايير الهندسية لكود البناء السعودي.</li>\n  <li>تسليم المشاريع في جداولها الزمنية المحددة وبأعلى درجات الأمان والاستدامة.</li>\n</ul>",
+      "content_en": "<p>Amid the rapid evolution of infrastructure and construction projects across the Kingdom of Saudi Arabia, <strong class=\"gold-text\">Al Humam Advanced Contracting</strong> stands as a benchmark for combining advanced engineering precision with efficient project management.</p>\n<h3>Pillars of Quality & Innovation</h3>\n<ul>\n  <li>Deployment of 3D and 4D BIM (Building Information Modeling) solutions across all planning and execution phases.</li>\n  <li>Intelligent site surveillance and rigorous quality audits conforming to the highest Saudi Building Code benchmarks.</li>\n  <li>Timely project delivery with uncompromising commitment to safety, structural durability, and sustainability.</li>\n</ul>",
+      "file": "article-innovation-and-quality.html"
+    },
+    {
       "id": "article-news-gov",
       "type": "article",
-      "title_ar": "مشروع المجمع الإداري الحكومي الجديد",
+      "title_ar": "عقد إنشاء المجمع الإداري الحكومي الجديد",
       "title_en": "New Government Administrative Complex",
       "category": "مشاريع حكومية",
-      "date_ar": "فبراير 2026",
+      "date_ar": "15 فبراير 2026",
       "date_en": "February 2026",
       "image": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=80",
       "excerpt": "تعلن شركة الهمام المتقدمة بفخر عن فوزها بعقد الهندسة والمشتريات والبناء EPC للمجمع الإداري الحكومي بالرياض.",
-      "file": "article-news-gov.html"
+      "file": "article-news-gov.html",
+      "content_ar": "<p>تعلن شركة الهمام المتقدمة بفخر عن فوزها بعقد \"الهندسة والمشتريات والبناء\" (EPC) المرموق لإنشاء المجمع الإداري الجديد للوزارة في الرياض. يؤكد هذا المشروع المعلمي، الذي تبلغ قيمته أكثر من 500 مليون ريال سعودي، مكانتنا كمقاول من الدرجة الأولى للبنية التحتية الحكومية الحيوية ويتماشى مع التطور الحضري المتسارع في المملكة.</p>\n                <h3>المواصفات الفنية للمشروع</h3>\n                <p>يمتد المشروع على مساحة بناء ضخمة تبلغ 150,000 متر مربع، ويضم ثلاثة أبراج إدارية شاهقة مترابطة بواسطة ردهة يتم التحكم في مناخها. يستخدم التصميم الإنشائي الخرسانة المسلحة عالية القوة مع أنظمة البلاطات سابقة الإجهاد (Post-Tensioned)، مما يسمح بمساحات مكتبية واسعة خالية من الأعمدة تعزز بيئة العمل التعاونية. تستخدم الواجهة زجاجاً مزدوجاً عالي الأداء منخفض الانبعاثية (Low-E) مع أجهزة تظليل مدمجة لتقليل الكسب الشمسي مع تعظيم الإضاءة الطبيعية.</p>\n                <h3>الاستدامة والأنظمة الذكية</h3>\n                <p>يستهدف المجمع الحصول على شهادة LEED الذهبية، وسيضم نظام إدارة مباني (BMS) متطور يدمج أنظمة التكييف والإضاءة والأمن لتحقيق كفاءة طاقة مثالية. تشمل حلول الهندسة الميكانيكية والكهربائية (MEP) المتقدمة ربطاً بتبريد المناطق ومحطة لإعادة تدوير المياه الرمادية لري المسطحات الخضراء.</p>\n                <h3>استراتيجية التنفيذ</h3>\n                <p>صرح المهندس أحمد السالم، الرئيس التنفيذي لشركة الهمام المتقدمة، قائلاً: \"هذا العقد هو شهادة على قدرتنا الفنية على تسليم مشاريع معقدة ومتعددة التخصصات وفق جدول زمني سريع المسار\". وأضاف: \"نحن ننشر بروتوكولات نمذجة معلومات البناء (BIM) من المستوى الثاني منذ اليوم الأول لضمان تنسيق خالٍ من التعارضات بين التخصصات الإنشائية والمعمارية والميكانيكية والكهربائية\". وقد بدأ حشد المعدات الثقيلة والمكاتب الموقعية، ومن المقرر البدء في الأعمال المدنية الثقيلة الشهر المقبل.</p>",
+      "content_en": "<p>Al Humam Advanced is proud to announce it has been awarded the prestigious EPC (Engineering, Procurement, and Construction) contract for the new Ministry Administrative Complex in Riyadh. This landmark project, valued at over 500 Million SAR, underscores our position as a tier-one contractor for critical government infrastructure and aligns with the Kingdom's rapid urban development.</p>\n                <h3>Project Technical Specifications</h3>\n                <p>The development spans a massive 150,000 square meter built-up area, comprising three high-rise administrative towers interconnected by a climate-controlled atrium. The structural design employs high-strength reinforced concrete with post-tensioned slab systems, allowing for expansive column-free office spaces that foster a collaborative work environment. The façade utilizes high-performance low-E double glazing with integrated shading devices to minimize solar gain while maximizing natural light.</p>\n                <h3>Sustainability and Smart Systems</h3>\n                <p>Targeting LEED Gold certification, the complex will feature a state-of-the-art Building Management System (BMS) integrating HVAC, lighting, and security systems for optimal energy efficiency. Advanced MEP solutions include a district cooling interface and a greywater recycling plant for landscape irrigation.</p>\n                <h3>Execution Strategy</h3>\n                <p>\"This contract is a testament to our technical capability to deliver complex, multi-disciplinary projects on a fast-track schedule,\" stated Eng. Ahmed Al-Salem, CEO of Al Humam Advanced. \"We are deploying Building Information Modeling (BIM) Level 2 protocols from day one to ensure zero-clash coordination between structural, architectural, and MEP disciplines.\" Mobilization of heavy equipment and site offices has commenced, with heavy civil works scheduled for next month.</p>",
+      "excerpt_ar": "تعلن شركة الهمام المتقدمة بفخر عن فوزها بعقد الهندسة والمشتريات والبناء EPC للمجمع الإداري الحكومي بالرياض.",
+      "excerpt_en": "تعلن شركة الهمام المتقدمة بفخر عن فوزها بعقد",
+      "category_ar": "مشاريع حكومية",
+      "category_en": "Government Projects",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office"
     },
     {
       "id": "article-news-green",
       "type": "article",
-      "title_ar": "إطلاق مبادرة الاستدامة والإنشاء الأخضر",
+      "title_ar": "إطلاق مبادرة ",
       "title_en": "Sustainability Initiative Launch",
       "category": "استدامة",
-      "date_ar": "يناير 2026",
+      "date_ar": "10 يناير 2026",
       "date_en": "January 2026",
       "image": "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&q=80",
       "excerpt": "تبني ممارسات الأبنية الخضراء وتقليل البصمة الكربونية لمشاريع شركة الهمام المتقدمة بالمملكة.",
-      "file": "article-news-green.html"
+      "file": "article-news-green.html",
+      "content_ar": "<p>تعزيزاً لالتزامنا بالإشراف البيئي والمسؤولية الاجتماعية للشركات (CSR)، أطلقت شركة الهمام المتقدمة رسمياً مبادرة \"الأفق الأخضر 2030\"، وهي خارطة طريق شاملة لإزالة الكربون تهدف إلى تحقيق صافي انبعاثات كربونية صفرية عبر عمليات النطاق 1 و 2 بحلول عام 2030.</p>\n                <h3>تكامل الطاقة المتجددة</h3>\n                <p>حجر الزاوية في هذه المبادرة هو الانتقال إلى حلول الطاقة الهجينة في مواقع البناء. نحن نستبدل مولدات الديزل التقليدية بأنظمة هجينة تعمل بالطاقة الشمسية وتخزين طاقة البطاريات (BESS)، والتي من المتوقع أن تقلل من استهلاك الوقود في الموقع بنسبة 40%. بالإضافة إلى ذلك، سيتم تحديث جميع منشآتنا الدائمة بألواح الطاقة الشمسية الكهروضوئية على الأسطح لضمان تغطية الطاقة المتجددة بنسبة 100% للعمليات الإدارية.</p>\n                <h3>الاقتصاد الدائري في البناء</h3>\n                <p>تفرض المبادرة خطط إدارة نفايات (WMP) صارمة لجميع المشاريع، مستهدفة معدل تحويل بنسبة 90% بعيداً عن مدافن النفايات. يتضمن ذلك الفرز في الموقع للصلب والخشب والخرسانة، مع سحق نفايات الخرسانة وإعادة استخدامها كركام لطبقات الأساس. نحن نتشارك أيضاً مع موردي المواد لتنفيذ \"جوازات سفر المواد\" لتتبع أفضل للكربون المتجسد.</p>\n                <h3>التوافق الاستراتيجي</h3>\n                <p>أكدت الدكتورة سارة العمري، رئيسة قسم الاستدامة: \"الأفق الأخضر 2030 ليس مجرد امتثال؛ إنه ابتكار. من خلال اعتماد تقنيات البناء المعياري والتوأمة الرقمية (Digital Twinning)، نقوم بتقليل هدر المواد في مرحلة التصميم\". تتوافق هذه الخطوة الجريئة تماماً مع مبادرة السعودية الخضراء وأهداف الرؤية الوطنية 2030.</p>",
+      "content_en": "<p>Reinforcing our commitment to environmental stewardship and corporate social responsibility (CSR), Al Humam Advanced has officially launched \"Green Horizon 2030\", a comprehensive decarbonization roadmap aimed at achieving net-zero carbon emissions across scope 1 and 2 operations by 2030.</p>\n                <h3>Integration of Renewable Energy</h3>\n                <p>A cornerstone of this initiative is the transition to hybrid power solutions on construction sites. We are replacing conventional diesel generators with solar-hybrid, battery energy storage systems (BESS), projected to reduce site fuel consumption by 40%. Additionally, all our permanent facilities will be retrofitted with rooftop Solar PV arrays ensuring 100% renewable energy coverage for administrative operations.</p>\n                <h3>Circular Economy in Construction</h3>\n                <p>The initiative mandates rigorous Waste Management Plans (WMP) for all projects, targeting a 90% diversion rate from landfills. This involves on-site segregation of steel, wood, and concrete, with concrete waste being crushed and reused as aggregate for sub-base layers. We are also partnering with material suppliers to implement \"Material Passports\" for better tracking of embodied carbon.</p>\n                <h3>Strategic Alignment</h3>\n                <p>Dr. Sarah Al-Amri, Head of Sustainability, emphasized: \"Green Horizon 2030 is not just compliance; it is innovation. By adopting Modular Construction techniques and Digital Twinning, we are minimizing material wastage at the design stage.\" This bold step aligns perfectly with the Saudi Green Initiative and National Vision 2030 goals.</p>",
+      "excerpt_ar": "تبني ممارسات الأبنية الخضراء وتقليل البصمة الكربونية لمشاريع شركة الهمام المتقدمة بالمملكة.",
+      "excerpt_en": "تعزيزاً لالتزامنا بالإشراف البيئي والمسؤولية الاجتماعية للشركات (CSR)، أطلقت شركة الهمام المتقدمة رسمياً مبادرة",
+      "category_ar": "استدامة",
+      "category_en": "Government Projects",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office"
     },
     {
       "id": "article-news-safety",
       "type": "article",
-      "title_ar": "جائزة التميز السنوية في السلامة المهنية",
+      "title_ar": "الفائز بجائزة التميز السنوية في السلامة",
       "title_en": "Annual Safety Excellence Award",
       "category": "سلامة",
-      "date_ar": "ديسمبر 2025",
+      "date_ar": "05 ديسمبر 2025",
       "date_en": "December 2025",
       "image": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80",
       "excerpt": "تحقيق مليون ساعة عمل آمنة دون إصابات هادرة في مواقع ومشاريع البناء التابعة للشركة.",
-      "file": "article-news-safety.html"
+      "file": "article-news-safety.html",
+      "content_ar": "<p>نتشرف بالإعلان عن حصول شركة الهمام المتقدمة على شهادة ISO 45001:2018 المرموقة وحصولها على \"جائزة التميز السنوية في السلامة\" من مجلس سلامة البناء الإقليمي. يكرّم هذا الوسام مقاييس السلامة المتميزة لدينا، حيث حققنا معدل إجمالي للحوادث المسجلة (TRIR) يبلغ 0.05، وهو أقل بكثير من متوسط الصناعة.</p>\r\n                <h3>5 ملايين ساعة عمل آمنة</h3>\r\n                <p>تحتفي الجائزة بتحقيقنا لـ 5 ملايين ساعة عمل آمنة بدون إصابة عمل مضيعة للوقت (LTI) عبر محفظة مشاريعنا الكبرى. يؤكد هذا الإنجاز فعالية استراتيجية \"الرؤية صفر\" (Vision Zero) الخاصة بنا، والتي تعطي الأولوية للقضاء على الحوادث المميتة والخطيرة من خلال تقييم المخاطر الصارم وتسلسل هرمي للتخفيف.</p>\r\n                <h3>السلامة المدعومة بالتكنولوجيا</h3>\r\n                <p>رادت شركة الهمام المتقدمة استخدام الخوذات الذكية المدعومة بإنترنت الأشياء (IoT) التي تراقب المؤشرات الحيوية للعمال والظروف البيئية (الإجهاد الحراري، الكشف عن الغاز) في الوقت الفعلي. علاوة على ذلك، قمنا بتنفيذ تحليلات الفيديو المدعومة بالذكاء الاصطناعي لمراقبة الموقع، مما يضمن الامتثال بنسبة 100% لبروتوكولات معدات الوقاية الشخصية والاكتشاف المبكر لدخول المناطق غير المصرح بها.</p>\r\n                <h3>التدريب المستمر</h3>\r\n                <p>قدم قسم الصحة والسلامة والبيئة (HSE) المخصص لدينا أكثر من 50,000 ساعة من التدريب المتخصص هذا العام، بما في ذلك جلسات محاكاة المخاطر القائمة على الواقع الافتراضي (VR). وعلق مدير الصحة والسلامة والبيئة قائلاً: \"السلامة ليست مجرد أولوية؛ إنها قيمة أساسية متأصلة في حمضنا النووي\". نهدي هذه الجائزة لقوتنا العاملة، التي تجعل يقظتها من الهمام المتقدمة المقاول الأكثر أماناً في المنطقة.</p>",
+      "content_en": "<p>We are honored to announce that Al Humam Advanced has achieved the prestigious ISO 45001:2018 certification and received the \"Annual Safety Excellence Award\" from the Regional Construction Safety Council. This accolade recognizes our outstanding safety metrics, achieving a Total Recordable Incident Rate (TRIR) of 0.05, significantly below the industry average.</p>\r\n                <h3>5 Million Safe Man-Hours</h3>\r\n                <p>The award celebrates our achievement of 5 Million Safe Man-Hours without a Lost Time Injury (LTI) across our mega-projects portfolio. This milestone validates the effectiveness of our \"Vision Zero\" strategy, which prioritizes the elimination of fatal and serious incidents through rigorous risk assessment and mitigation hierarchies.</p>\r\n                <h3>Technology-Driven Safety</h3>\r\n                <p>Al Humam Advanced has pioneered the use of IoT-enabled Smart Helmets that monitor worker vitals and environmental conditions (heat stress, gas detection) in real-time. Furthermore, we implemented AI-powered video analytics for site surveillance, ensuring 100% compliance with PPE protocols and early detection of unauthorized zone entries.</p>\r\n                <h3>Continuous Training</h3>\r\n                <p>Our dedicated HSE department delivered over 50,000 hours of specialized training this year, including VR-based hazard simulation sessions. \"Safety is not just a priority; it is a core value embedded in our DNA,\" remarked the HSE Director. We dedicate this award to our workforce, whose vigilance makes Al Humam Advanced the safest contractor in the region.</p>",
+      "excerpt_ar": "تحقيق مليون ساعة عمل آمنة دون إصابات هادرة في مواقع ومشاريع البناء التابعة للشركة.",
+      "excerpt_en": "نتشرف بالإعلان عن حصول شركة الهمام المتقدمة على شهادة ISO 45001:2018 المرموقة وحصولها على",
+      "category_ar": "سلامة",
+      "category_en": "Government Projects",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office"
     }
   ],
   "projects": [
@@ -54,9 +96,15 @@
       "image": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&q=80",
       "excerpt_ar": "تنفيذ مجمع لوجستي ذكي ومتكامل لخدمة سلاسل الإمداد الوطنية.",
       "excerpt_en": "Execution of a smart integrated logistics park.",
-      "content_ar": "<h2>المواصفات التقنية للمشروع الصناعي</h2>\n<p>تم تصميم هذا المجمع اللوجستي وفق أعلى المعايير مع <strong class=\"gold-text\">أرضيات إيبوكسي عالية التحمل</strong>.</p>\n<h3>المعايير الهندسية المعتمدة</h3>\n<ul>\n  <li>تحمل أحمال تصل إلى 10 طن للمتر المربع</li>\n  <li>أنظمة إطفاء ذكية متطورة</li>\n</ul>",
-      "content_en": "<h2>Technical Specifications for Industrial Logistics</h2>\n<p>Designed with high-durability epoxy floors and <strong class=\"gold-text\">smart logistics facilities</strong>.</p>\n<h3>Approved Engineering Standards</h3>\n<ul>\n  <li>Heavy load capacity up to 10 tons/sqm</li>\n  <li>Smart firefighting and monitoring systems</li>\n</ul>",
-      "file": "article-project-advanced-industrial-logistics-park-al-kharj-1793180940491.html"
+      "content_ar": "<h2>المواصفات التقنية للمشروع الصناعي</h2>\r\n<p>تم تصميم هذا المجمع اللوجستي وفق أعلى المعايير مع <strong class=\"gold-text\">أرضيات إيبوكسي عالية التحمل</strong>.</p>\r\n<h3>المعايير الهندسية المعتمدة</h3>\r\n<ul>\r\n  <li>تحمل أحمال تصل إلى 10 طن للمتر المربع</li>\r\n  <li>أنظمة إطفاء ذكية متطورة</li>\r\n</ul>",
+      "content_en": "<h2>Technical Specifications for Industrial Logistics</h2>\r\n<p>Designed with high-durability epoxy floors and <strong class=\"gold-text\">smart logistics facilities</strong>.</p>\r\n<h3>Approved Engineering Standards</h3>\r\n<ul>\r\n  <li>Heavy load capacity up to 10 tons/sqm</li>\r\n  <li>Smart firefighting and monitoring systems</li>\r\n</ul>",
+      "file": "article-project-advanced-industrial-logistics-park-al-kharj-1793180940491.html",
+      "gallery": [
+        "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80",
+        "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=80",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&q=80",
+        "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&q=80"
+      ]
     },
     {
       "id": "article-project-ministry",
@@ -65,9 +113,27 @@
       "title_en": "Ministry Headquarters Building",
       "category": "حكومي",
       "scope": "مجمع إداري بمساحة 40,000 متر مربع",
-      "image": "../images/projects/gov-hq.avif",
+      "image": "../images/project_gov.avif",
       "excerpt": "مجمع إداري حكومي ضخم يضم أحدث تقنيات إدارة المباني الذكية والواجهات المعمارية المعاصرة.",
-      "file": "article-project-ministry.html"
+      "file": "article-project-ministry.html",
+      "content_ar": "<p>يقف مجمع مقر الوزارة كمنارة للعمارة الإدارية الحديثة في قلب الرياض. يمتد هذا المرفق على مساحة 40,000 متر مربع، وقد تم تصميمه لتحسين العمليات الحكومية من خلال التخطيط المكاني الذكي والبنية التحتية الحديثة.</p>\r\n                <h3>فلسفة التصميم</h3>\r\n                <p>يدمج المفهوم المعماري بين العناصر النجدية التقليدية والواجهات الزجاجية المعاصرة، مما يرمز إلى الانسجام بين التراث والرؤية المستقبلية. تعمل الردهة المركزية كبئر ضوء طبيعي، مما يقلل من استهلاك الطاقة بنسبة 30%.</p>\r\n                <h3>بنية تحتية ذكية</h3>\r\n                <p>المجمع مجهز بمركز بيانات من المستوى 3 ونظام إدارة مباني متكامل (BMS)، مما يضمن اتصالاً سلساً وكفاءة تشغيلية. الأمن هو الأهم، حيث يتميز بتحكم متقدم في الوصول البيومتري وأنظمة مراقبة مدعومة بالذكاء الاصطناعي.</p>",
+      "content_en": "<p>The Ministry Headquarters Complex stands as a beacon of modern administrative architecture in the heart of Riyadh. Spanning 40,000 square meters, this facility is designed to optimize government operations through intelligent spatial planning and state-of-the-art infrastructure.</p>\r\n                <h3>Design Philosophy</h3>\r\n                <p>The architectural concept merges traditional Najdi elements with contemporary glass façades, symbolizing the harmony between heritage and future vision. The central atrium serves as a natural light well, reducing energy consumption by 30%.</p>\r\n                <h3>Smart Infrastructure</h3>\r\n                <p>Equipped with a Tier-3 Data Center and an integrated Building Management System (BMS), the complex ensures seamless connectivity and operational efficiency. Security is paramount, featuring advanced biometric access control and AI-driven surveillance systems.</p>",
+      "excerpt_ar": "مجمع إداري حكومي ضخم يضم أحدث تقنيات إدارة المباني الذكية والواجهات المعمارية المعاصرة.",
+      "excerpt_en": "يقف مجمع مقر الوزارة كمنارة للعمارة الإدارية الحديثة في قلب الرياض. يمتد هذا المرفق على مساحة 40,000 متر مربع، وقد تم تصميمه لتحسين العمليات الحكومية ...",
+      "category_ar": "حكومي",
+      "category_en": "Government",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office",
+      "scope_ar": "مجمع إداري بمساحة 40,000 متر مربع",
+      "scope_en": "Administrative complex 40,000 sqm",
+      "date_ar": "أكتوبر 2026",
+      "date_en": "October 2026",
+      "gallery": [
+        "../images/project_gov.avif",
+        "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80",
+        "https://images.unsplash.com/photo-1577495508048-b635879837f1?w=800&q=80",
+        "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800&q=80"
+      ]
     },
     {
       "id": "article-project-residential",
@@ -76,9 +142,27 @@
       "title_en": "Residential Community",
       "category": "سكني",
       "scope": "1,200 وحدة سكنية متكاملة",
-      "image": "../images/projects/residential.avif",
+      "image": "../images/project_resid.avif",
       "excerpt": "مشروع تطوير حي سكني عصري يضم 1,200 وحدة مع كامل شبكات البنية التحتية والمرافق الخدمية.",
-      "file": "article-project-residential.html"
+      "file": "article-project-residential.html",
+      "content_ar": "<p>مشروع تطوير متعدد الاستخدامات رائد يضم 1,200 وحدة سكنية متميزة، مصمم لتعزيز نمط حياة مجتمعي نابض بالحياة. يدمج هذا المشروع الأبراج السكنية مع الممرات التجارية، والحدائق الخضراء، والمرافق الترفيهية.</p>\r\n                <h3>المعيشة المستدامة</h3>\r\n                <p>يتميز المجتمع بنظام تبريد المناطق وإضاءة الشوارع بالطاقة الشمسية. يتم تحقيق الحفاظ على المياه من خلال شبكة إعادة تدوير المياه الرمادية لري المناظر الطبيعية، مما يتماشى مع مبادرة السعودية الخضراء.</p>",
+      "content_en": "<p>A flagship mixed-use development comprising 1,200 premium housing units, designed to foster a vibrant community lifestyle. This project integrates residential towers with retail promenades, green parks, and recreational facilities.</p>\r\n                <h3>Sustainable Living</h3>\r\n                <p>The community features a district cooling system and solar-powered street lighting. Water conservation is achieved through a greywater recycling network for landscape irrigation, aligning with the Saudi Green Initiative.</p>",
+      "excerpt_ar": "مشروع تطوير حي سكني عصري يضم 1,200 وحدة مع كامل شبكات البنية التحتية والمرافق الخدمية.",
+      "excerpt_en": "مشروع تطوير متعدد الاستخدامات رائد يضم 1,200 وحدة سكنية متميزة، مصمم لتعزيز نمط حياة مجتمعي نابض بالحياة. يدمج هذا المشروع الأبراج السكنية مع الممرات ...",
+      "category_ar": "سكني",
+      "category_en": "Residential",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office",
+      "scope_ar": "1,200 وحدة سكنية متكاملة",
+      "scope_en": "1,200 housing units",
+      "date_ar": "أكتوبر 2026",
+      "date_en": "October 2026",
+      "gallery": [
+        "../images/project_resid.avif",
+        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800&q=80",
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80",
+        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80"
+      ]
     },
     {
       "id": "article-project-highway",
@@ -87,9 +171,27 @@
       "title_en": "Highway Development",
       "category": "بنية تحتية",
       "scope": "توسعة طريق سريع بطول 120 كم",
-      "image": "../images/projects/highway.avif",
+      "image": "../images/project_infra.avif",
       "excerpt": "مشروع بنية تحتية استراتيجي لتوسعة وتطوير المحاور المرورية والجسور بطول 120 كيلومتراً.",
-      "file": "article-project-highway.html"
+      "file": "article-project-highway.html",
+      "content_ar": "<p>تسليم 120 كم من البنية التحتية الموسعة للطرق السريعة التي تربط المناطق الصناعية الرئيسية. يتضمن المشروع تقاطعات معقدة وجسوراً وأنظمة مراقبة حركة المرور الذكية لتعزيز التدفق اللوجستي.</p>\r\n                <h3>التحديات الهندسية</h3>\r\n                <p>استخدم المشروع تقنيات متقدمة لتثبيت التربة للتغلب على التضاريس الصعبة. تم استخدام قطاعات خرسانية مسبقة الصب لبناء الجسور لتقليل تعطل حركة المرور أثناء التنفيذ.</p>",
+      "content_en": "<p>Delivering 120km of expanded highway infrastructure connecting key industrial zones. The project involves complex interchanges, bridges, and smart traffic monitoring systems to enhance logistical flow.</p>\r\n                <h3>Engineering Challenges</h3>\r\n                <p>The project utilized advanced soil stabilization techniques to overcome challenging terrain. Pre-cast concrete segments were used for bridge construction to minimize traffic disruption during execution.</p>",
+      "excerpt_ar": "مشروع بنية تحتية استراتيجي لتوسعة وتطوير المحاور المرورية والجسور بطول 120 كيلومتراً.",
+      "excerpt_en": "تسليم 120 كم من البنية التحتية الموسعة للطرق السريعة التي تربط المناطق الصناعية الرئيسية. يتضمن المشروع تقاطعات معقدة وجسوراً وأنظمة مراقبة حركة المرو...",
+      "category_ar": "بنية تحتية",
+      "category_en": "Infrastructure",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office",
+      "scope_ar": "توسعة طريق سريع بطول 120 كم",
+      "scope_en": "120km highway expansion",
+      "date_ar": "أكتوبر 2026",
+      "date_en": "October 2026",
+      "gallery": [
+        "../images/project_infra.avif",
+        "https://images.unsplash.com/photo-1519817650390-64a93db51149?w=800&q=80",
+        "https://images.unsplash.com/photo-1584463699042-4e4604930364?w=800&q=80",
+        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800&q=80"
+      ]
     },
     {
       "id": "article-project-industrial",
@@ -98,9 +200,26 @@
       "title_en": "Industrial Zone Development",
       "category": "صناعي",
       "scope": "مجمع صناعي متكامل مع المرافق",
-      "image": "../images/projects/industrial.avif",
+      "image": "../images/project_indust.avif",
       "excerpt": "تنفيذ مجمع صناعي ولوجستي متكامل وفق أعلى المواصفات العالمية مع شبكات التغذية الكهروميكانيكية.",
-      "file": "article-project-industrial.html"
+      "file": "article-project-industrial.html",
+      "content_ar": "<p>تطوير شامل لمدينة صناعية مساحتها 2 مليون متر مربع. يشمل النطاق شبكات المرافق، والبنية التحتية للطرق، والمستودعات، ومباني الدعم الإداري المصممة لمستأجري الصناعات الثقيلة.</p>\r\n                <h3>الكفاءة التشغيلية</h3>\r\n                <p>تتميز الحديقة بمحطة فرعية مخصصة للجهد العالي ومحطة مركزية لمعالجة مياه الصرف الصحي. تضمن الطرق اللوجستية المحسنة حركة سلسة للمركبات الثقيلة.</p>",
+      "content_en": "<p>A comprehensive development of a 2 million square meter industrial park. Scope includes utility networks, road infrastructure, warehouses, and administrative support buildings designed for heavy industry tenants.</p>\r\n                <h3>Operational Efficiency</h3>\r\n                <p>The park features a dedicated high-voltage substation and a centralized wastewater treatment plant. Optimized logistical routes ensure smooth movement of heavy goods vehicles.</p>",
+      "excerpt_ar": "تنفيذ مجمع صناعي ولوجستي متكامل وفق أعلى المواصفات العالمية مع شبكات التغذية الكهروميكانيكية.",
+      "excerpt_en": "تطوير شامل لمدينة صناعية مساحتها 2 مليون متر مربع. يشمل النطاق شبكات المرافق، والبنية التحتية للطرق، والمستودعات، ومباني الدعم الإداري المصممة لمستأجر...",
+      "category_ar": "صناعي",
+      "category_en": "Industrial",
+      "author_ar": "المكتب الإعلامي لشركة الهمام المتقدمة",
+      "author_en": "Al Humam Press Office",
+      "scope_ar": "مجمع صناعي متكامل مع المرافق",
+      "scope_en": "Complete industrial park with utilities",
+      "date_ar": "أكتوبر 2026",
+      "date_en": "October 2026",
+      "gallery": [
+        "../images/project_indust.avif",
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&q=80",
+        "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80"
+      ]
     }
   ]
 }

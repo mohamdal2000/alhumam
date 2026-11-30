@@ -369,20 +369,29 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    if (id && articlesData[id]) {
+    const bodyEl = document.getElementById('articleBody');
+    const hasStandaloneContent = bodyEl && (
+        (bodyEl.querySelector('.article-content-wrapper') && bodyEl.querySelector('.article-content-wrapper').textContent.trim().length > 10) ||
+        (bodyEl.children && bodyEl.children.length > 0 && !bodyEl.innerHTML.includes('Loading Article...'))
+    );
+    const isStandalonePage = window.location.pathname.includes('/pages/article-') || window.location.pathname.includes('/en/article-');
+
+    // Only render dynamically if this is a blank template without pre-rendered content
+    if (!isStandalonePage && !hasStandaloneContent && id && articlesData[id]) {
         renderArticle(id, lang);
     } else {
-        // FIX: Was targeting non-existent 'articleContent' — now uses correct 'articleBody'
-        const articleBody = document.getElementById('articleBody');
-        if (articleBody && (!articleBody.children || articleBody.children.length === 0 || !articleBody.textContent.trim())) {
-            articleBody.innerHTML = '<p style="text-align:center; padding:50px;">Article not found.</p>';
+        if (bodyEl && (!bodyEl.children || bodyEl.children.length === 0 || !bodyEl.textContent.trim())) {
+            bodyEl.innerHTML = '<p style="text-align:center; padding:50px;">Article not found.</p>';
         }
     }
+
+    // Initialize any galleries present on the page (static or dynamic)
+    initProjectGalleries();
 
     // Listen for language changes dispatched by script.js
     const onLangChange = (e) => {
         lang = e.detail.lang;
-        if (id && articlesData[id]) {
+        if (!isStandalonePage && !hasStandaloneContent && id && articlesData[id]) {
             renderArticle(id, lang);
         }
     };
@@ -431,13 +440,24 @@ function renderArticle(id, lang) {
     if (authorEl) authorEl.textContent = data.author[lang];
     if (bodyEl) bodyEl.innerHTML = data.content[lang];
 
-    // Gallery rendering with Lightbox
+    // Gallery rendering with Modern Slider & Lightbox
     if (data.gallery && data.gallery.length > 0 && bodyEl) {
-        const galleryTitle = lang === 'ar' ? 'معرض الصور' : 'Project Gallery';
+        const galleryTitle = lang === 'ar' ? 'معرض صور المشروع' : 'Project Gallery';
         let galleryHTML = `
             <div class="gallery-section">
-                <h3 class="gallery-title">${galleryTitle}</h3>
-                <div class="gallery-grid">
+                <div class="gallery-header">
+                    <h3 class="gallery-title" data-en="Project Gallery" data-ar="معرض صور المشروع">${galleryTitle}</h3>
+                    <div class="gallery-nav-controls">
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="gallery-slider-wrapper">
+                    <div class="gallery-slider">
         `;
         const pageTitle = (data.title && (data.title[lang] || data.title.ar)) || 'شركة الهمام المتقدمة';
         data.gallery.forEach((img, index) => {
@@ -445,97 +465,25 @@ function renderArticle(id, lang) {
                 ? `${pageTitle} - توثيق الأعمال الإنشائية والميدانية (صورة ${index + 1}) - شركة الهمام المتقدمة`
                 : `${pageTitle} - Construction & Engineering Documentation (Image ${index + 1}) - Al Humam Advanced`;
             galleryHTML += `
-                <div class="gallery-item" data-gallery-index="${index}">
+                <div class="gallery-slide gallery-item" data-gallery-index="${index}">
                     <img src="${resolveAssetPath(img)}" loading="lazy" alt="${dynamicAlt}">
+                    <div class="gallery-item__badge" title="تكبير الصورة"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div>
                 </div>
             `;
         });
-        galleryHTML += '</div></div>';
+        galleryHTML += '</div></div></div>';
         bodyEl.insertAdjacentHTML('beforeend', galleryHTML);
-
-        // Create lightbox if it doesn't exist yet
-        if (!document.getElementById('galleryLightbox')) {
-            const lightboxHTML = `
-                <div class="lightbox" id="galleryLightbox">
-                    <div class="lightbox__overlay"></div>
-                    <button class="lightbox__close" aria-label="Close">&times;</button>
-                    <button class="lightbox__arrow lightbox__arrow--prev" aria-label="Previous">&#10094;</button>
-                    <button class="lightbox__arrow lightbox__arrow--next" aria-label="Next">&#10095;</button>
-                    <div class="lightbox__content">
-                        <img src="" alt="Gallery Image" class="lightbox__img" id="lightboxImg">
-                    </div>
-                    <div class="lightbox__counter" id="lightboxCounter"></div>
-                </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', lightboxHTML);
-
-            const lightbox = document.getElementById('galleryLightbox');
-            const lightboxImg = document.getElementById('lightboxImg');
-            const lightboxCounter = document.getElementById('lightboxCounter');
-            let currentIndex = 0;
-            let galleryImages = [];
-
-            function openLightbox(index, images) {
-                galleryImages = images.map(resolveAssetPath);
-                currentIndex = index;
-                lightboxImg.src = galleryImages[currentIndex];
-                lightboxCounter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
-                lightbox.classList.add('active');
-                document.body.style.overflow = 'hidden';
-            }
-
-            function closeLightbox() {
-                lightbox.classList.remove('active');
-                document.body.style.overflow = '';
-            }
-
-            function showImage(index) {
-                if (index < 0) index = galleryImages.length - 1;
-                if (index >= galleryImages.length) index = 0;
-                currentIndex = index;
-                lightboxImg.style.opacity = '0';
-                setTimeout(() => {
-                    lightboxImg.src = galleryImages[currentIndex];
-                    lightboxImg.style.opacity = '1';
-                    lightboxCounter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
-                }, 200);
-            }
-
-            // Close
-            lightbox.querySelector('.lightbox__close').addEventListener('click', closeLightbox);
-            lightbox.querySelector('.lightbox__overlay').addEventListener('click', closeLightbox);
-
-            // Navigation
-            lightbox.querySelector('.lightbox__arrow--prev').addEventListener('click', () => showImage(currentIndex - 1));
-            lightbox.querySelector('.lightbox__arrow--next').addEventListener('click', () => showImage(currentIndex + 1));
-
-            // Keyboard
-            document.addEventListener('keydown', (e) => {
-                if (!lightbox.classList.contains('active')) return;
-                if (e.key === 'Escape') closeLightbox();
-                if (e.key === 'ArrowLeft') showImage(currentIndex - 1);
-                if (e.key === 'ArrowRight') showImage(currentIndex + 1);
-            });
-
-            // Expose open function globally
-            window.openGalleryLightbox = openLightbox;
-        }
-
-        // Attach click events to gallery items
-        document.querySelectorAll('.gallery-item[data-gallery-index]').forEach(item => {
-            item.addEventListener('click', () => {
-                const index = parseInt(item.dataset.galleryIndex);
-                window.openGalleryLightbox(index, data.gallery);
-            });
-        });
     }
 
     // Update page title
-    document.title = `Al Humam Advanced | ${data.title[lang]}`;
+    document.title = lang === 'ar' ? `شركة الهمام المتقدمة | ${data.title[lang]}` : `Al Humam Advanced | ${data.title[lang]}`;
 
     // Update direction (consistent with script.js behavior)
     document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
     document.documentElement.setAttribute('lang', lang);
+
+    // Initialize gallery slider & lightbox for this rendered article
+    setTimeout(initProjectGalleries, 50);
 
     // Update back button target and text based on article category
     const backBtn = document.querySelector('.article-back a');
@@ -558,3 +506,263 @@ function renderArticle(id, lang) {
         }
     }
 }
+
+/* ==========================================
+   UNIVERSAL GALLERY SLIDER & LIGHTBOX ENGINE
+   Supports all project articles (static & dynamic)
+   ========================================== */
+function ensureGalleryLightbox() {
+    if (document.getElementById('galleryLightbox')) return;
+
+    const lightboxHTML = `
+        <div class="lightbox" id="galleryLightbox" role="dialog" aria-modal="true" aria-label="Image Preview">
+            <div class="lightbox__overlay"></div>
+            <button class="lightbox__close" aria-label="Close">&times;</button>
+            <button class="lightbox__arrow lightbox__arrow--prev" aria-label="Previous">
+                <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2.2" fill="none"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button class="lightbox__arrow lightbox__arrow--next" aria-label="Next">
+                <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2.2" fill="none"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <div class="lightbox__content">
+                <img src="" alt="Gallery Image" class="lightbox__img" id="lightboxImg">
+            </div>
+            <div class="lightbox__counter" id="lightboxCounter"></div>
+        </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', lightboxHTML);
+
+    const lightbox = document.getElementById('galleryLightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCounter = document.getElementById('lightboxCounter');
+    let currentIndex = 0;
+    let galleryImages = [];
+
+    function openLightbox(index, images) {
+        if (!images || images.length === 0) return;
+        galleryImages = images.map(item => {
+            if (typeof item === 'string') return { src: resolveAssetPath(item), alt: '' };
+            return { src: resolveAssetPath(item.src), alt: item.alt || '' };
+        });
+        currentIndex = (index >= 0 && index < galleryImages.length) ? index : 0;
+
+        lightboxImg.src = galleryImages[currentIndex].src;
+        lightboxImg.alt = galleryImages[currentIndex].alt;
+        updateCounter();
+
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        lightbox.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    function updateCounter() {
+        if (lightboxCounter) {
+            lightboxCounter.innerHTML = `<span dir="ltr">${currentIndex + 1} / ${galleryImages.length}</span>`;
+        }
+    }
+
+    function showImage(index) {
+        if (!galleryImages || galleryImages.length === 0) return;
+        if (index < 0) index = galleryImages.length - 1;
+        if (index >= galleryImages.length) index = 0;
+        currentIndex = index;
+
+        lightboxImg.style.opacity = '0';
+        lightboxImg.style.transform = 'scale(0.97)';
+        setTimeout(() => {
+            lightboxImg.src = galleryImages[currentIndex].src;
+            lightboxImg.alt = galleryImages[currentIndex].alt;
+            lightboxImg.style.opacity = '1';
+            lightboxImg.style.transform = 'scale(1)';
+            updateCounter();
+        }, 180);
+    }
+
+    lightbox.querySelector('.lightbox__close').addEventListener('click', closeLightbox);
+    lightbox.querySelector('.lightbox__overlay').addEventListener('click', closeLightbox);
+
+    lightbox.querySelector('.lightbox__arrow--prev').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isRtl = (document.documentElement.getAttribute('dir') || 'rtl').toLowerCase() === 'rtl';
+        showImage(isRtl ? currentIndex + 1 : currentIndex - 1);
+    });
+
+    lightbox.querySelector('.lightbox__arrow--next').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isRtl = (document.documentElement.getAttribute('dir') || 'rtl').toLowerCase() === 'rtl';
+        showImage(isRtl ? currentIndex - 1 : currentIndex + 1);
+    });
+
+    // Touch swipe support on mobile
+    let touchStartX = 0;
+    let touchEndX = 0;
+    lightbox.addEventListener('touchstart', (e) => {
+        if (e.changedTouches && e.changedTouches[0]) {
+            touchStartX = e.changedTouches[0].screenX;
+        }
+    }, { passive: true });
+
+    lightbox.addEventListener('touchend', (e) => {
+        if (e.changedTouches && e.changedTouches[0]) {
+            touchEndX = e.changedTouches[0].screenX;
+            const diff = touchEndX - touchStartX;
+            if (Math.abs(diff) > 40) {
+                if (diff > 0) showImage(currentIndex - 1);
+                else showImage(currentIndex + 1);
+            }
+        }
+    }, { passive: true });
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('active')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') showImage(currentIndex - 1);
+        if (e.key === 'ArrowRight') showImage(currentIndex + 1);
+    });
+
+    window.openGalleryLightbox = openLightbox;
+    window.closeGalleryLightbox = closeLightbox;
+}
+
+function initProjectGalleries() {
+    const sections = document.querySelectorAll('.gallery-section');
+    if (!sections || sections.length === 0) return;
+
+    ensureGalleryLightbox();
+
+    sections.forEach(sec => {
+        const track = sec.querySelector('.gallery-slider, .gallery-grid');
+        if (!track) return;
+
+        // Ensure track has smooth scroll class
+        if (!track.classList.contains('gallery-slider')) {
+            track.classList.add('gallery-slider');
+        }
+
+        // Ensure wrapper
+        if (!track.parentElement.classList.contains('gallery-slider-wrapper')) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'gallery-slider-wrapper';
+            track.parentNode.insertBefore(wrapper, track);
+            wrapper.appendChild(track);
+        }
+
+        // Header and controls
+        let header = sec.querySelector('.gallery-header');
+        if (!header) {
+            const title = sec.querySelector('.gallery-title');
+            if (title) {
+                header = document.createElement('div');
+                header.className = 'gallery-header';
+                title.parentNode.insertBefore(header, title);
+                header.appendChild(title);
+            }
+        }
+
+        let navControls = sec.querySelector('.gallery-nav-controls');
+        if (header && !navControls) {
+            navControls = document.createElement('div');
+            navControls.className = 'gallery-nav-controls';
+            navControls.innerHTML = `
+                <button type="button" class="gallery-slider-btn gallery-slider-btn--prev" aria-label="Previous Slide">
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="gallery-slider-btn gallery-slider-btn--next" aria-label="Next Slide">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            `;
+            header.appendChild(navControls);
+        }
+
+        const prevBtn = sec.querySelector('.gallery-slider-btn--prev');
+        const nextBtn = sec.querySelector('.gallery-slider-btn--next');
+
+        const isRtl = () => {
+            const dir = document.documentElement.getAttribute('dir') || document.body.getAttribute('dir') || 'rtl';
+            return dir.toLowerCase() === 'rtl';
+        };
+
+        const updateBtnStates = () => {
+            if (!prevBtn || !nextBtn) return;
+            const maxScroll = track.scrollWidth - track.clientWidth;
+            if (maxScroll <= 10) {
+                prevBtn.style.opacity = '0.35';
+                prevBtn.style.pointerEvents = 'none';
+                nextBtn.style.opacity = '0.35';
+                nextBtn.style.pointerEvents = 'none';
+                return;
+            } else {
+                prevBtn.style.pointerEvents = 'auto';
+                nextBtn.style.pointerEvents = 'auto';
+            }
+            const current = Math.abs(track.scrollLeft);
+            prevBtn.disabled = current <= 5;
+            nextBtn.disabled = current >= maxScroll - 5;
+            prevBtn.style.opacity = prevBtn.disabled ? '0.3' : '1';
+            nextBtn.style.opacity = nextBtn.disabled ? '0.3' : '1';
+        };
+
+        if (prevBtn && nextBtn) {
+            prevBtn.onclick = (e) => {
+                e.preventDefault();
+                const step = (track.clientWidth * 0.75) || 300;
+                track.scrollBy({ left: isRtl() ? step : -step, behavior: 'smooth' });
+            };
+            nextBtn.onclick = (e) => {
+                e.preventDefault();
+                const step = (track.clientWidth * 0.75) || 300;
+                track.scrollBy({ left: isRtl() ? -step : step, behavior: 'smooth' });
+            };
+            track.addEventListener('scroll', updateBtnStates, { passive: true });
+            setTimeout(updateBtnStates, 150);
+        }
+
+        // Collect items, handle broken images, and bind lightbox
+        const items = sec.querySelectorAll('.gallery-item, .gallery-slide');
+
+        items.forEach((item) => {
+            const img = item.querySelector('img');
+            if (!img) return;
+
+            // Gracefully hide and exclude any broken image links
+            img.onerror = function() {
+                item.style.display = 'none';
+                item.classList.add('gallery-item--broken');
+                if (typeof updateBtnStates === 'function') updateBtnStates();
+            };
+
+            // Ensure zoom badge
+            if (!item.querySelector('.gallery-item__badge, .gallery-slide__badge')) {
+                const badge = document.createElement('div');
+                badge.className = 'gallery-item__badge';
+                badge.setAttribute('title', 'تكبير الصورة');
+                badge.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>`;
+                item.appendChild(badge);
+            }
+
+            // Click listener: gathers only non-broken images dynamically
+            item.onclick = (e) => {
+                e.preventDefault();
+                const validItems = Array.from(sec.querySelectorAll('.gallery-item:not(.gallery-item--broken), .gallery-slide:not(.gallery-item--broken)'))
+                    .filter(el => el.style.display !== 'none');
+                const validImages = validItems.map((el, i) => {
+                    const im = el.querySelector('img');
+                    return {
+                        src: im.getAttribute('src'),
+                        alt: im.getAttribute('alt') || `Project Image ${i + 1}`
+                    };
+                });
+                const clickedIndex = validItems.indexOf(item);
+                openGalleryLightbox(clickedIndex >= 0 ? clickedIndex : 0, validImages);
+            };
+        });
+    });
+}
+
+// Hook into DOMContentLoaded and expose globally
+window.initProjectGalleries = initProjectGalleries;

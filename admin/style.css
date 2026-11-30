@@ -505,3 +505,72 @@ textarea {
     background: #38bdf8;
     color: #000;
 }
+
+/* Image Presets & Inline Image Button */
+.btn-preset {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(200, 164, 90, 0.25);
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.btn-preset:hover {
+    background: rgba(200, 164, 90, 0.18);
+    border-color: var(--gold);
+    color: #fff;
+    transform: translateY(-1px);
+}
+.toolbar-btn--img {
+    background: rgba(45, 212, 191, 0.12) !important;
+    border-color: rgba(45, 212, 191, 0.35) !important;
+    color: #2dd4bf !important;
+}
+.toolbar-btn--img:hover {
+    background: rgba(45, 212, 191, 0.25) !important;
+}
+
+
+/* English Form Panel LTR Direction & Alignment */
+.lang-panel--en {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+.lang-panel--en .lang-panel__title {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+.lang-panel--en label {
+    direction: ltr !important;
+    text-align: left !important;
+    font-family: var(--font-en), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+.lang-panel--en input[type="text"],
+.lang-panel--en input[type="url"],
+.lang-panel--en select,
+.lang-panel--en textarea {
+    direction: ltr !important;
+    text-align: left !important;
+    font-family: var(--font-en), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+.lang-panel--en input::placeholder,
+.lang-panel--en textarea::placeholder {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+.lang-panel--en .formatting-toolbar {
+    direction: ltr !important;
+    justify-content: flex-start !important;
+}
+
+.lang-panel--en .toolbar-hint {
+    direction: ltr !important;
+    text-align: left !important;
+}
