@@ -963,7 +963,7 @@ function _legacyInsertImage(fieldId) {
             var text = textarea.value;
             var selected = text.substring(start, end);
             var defaultUrl = 'https://';
-            var url = prompt('أدخل رابط الموقع أو الصفحة (URL):\nمثال: https://alhumam.com.sa أو https://example.com أو projects.html', defaultUrl);
+            var url = prompt('أدخل رابط الموقع أو الصفحة (URL):\nمثال: https://www.alhumam.com.sa أو https://example.com أو projects.html', defaultUrl);
             if (!url || url.trim() === '' || url.trim() === 'https://') return;
             url = url.trim();
             var linkText = selected ? selected : 'نص الرابط هنا';
