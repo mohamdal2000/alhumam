@@ -861,7 +861,7 @@ try {
                 <div class="footer__contact">
                     <h4 class="footer__heading" data-en="CONTACT" data-ar="معلومات الاتصال">معلومات الاتصال</h4>
                     <p class="footer__info" data-en="Riyadh, Kingdom of Saudi Arabia" data-ar="الرياض، المملكة العربية السعودية">الرياض، المملكة العربية السعودية</p>
-                    <p class="footer__info"><a href="tel:+966555021200" dir="ltr">+966 55 502 1200</a></p>
+                    <p class="footer__info"><a href="tel:+966115077478" dir="ltr">+966 11 507 7478</a></p>
                     <p class="footer__info"><a href="mailto:info@alhumam.com.sa">info@alhumam.com.sa</a></p>
                 </div>
             </div>
@@ -1012,7 +1012,7 @@ try {
                 <div class="footer__contact">
                     <h4 class="footer__heading" data-en="CONTACT" data-ar="معلومات الاتصال">CONTACT</h4>
                     <p class="footer__info" data-en="Riyadh, Kingdom of Saudi Arabia" data-ar="الرياض، المملكة العربية السعودية">Riyadh, Kingdom of Saudi Arabia</p>
-                    <p class="footer__info"><a href="tel:+966555021200" dir="ltr">+966 55 502 1200</a></p>
+                    <p class="footer__info"><a href="tel:+966115077478" dir="ltr">+966 11 507 7478</a></p>
                     <p class="footer__info"><a href="mailto:info@alhumam.com.sa">info@alhumam.com.sa</a></p>
                 </div>
             </div>
