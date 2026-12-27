@@ -20,10 +20,46 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
+const crypto = require('crypto');
 
 const PORT = 3000;
 const ROOT = path.resolve(__dirname, '..');
-const ADMIN_PASSWORD = 'alhumam2026';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const activeSessions = new Map();
+
+function getConfiguredAdminPassword() {
+  if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim()) {
+    return process.env.ADMIN_PASSWORD.trim();
+  }
+  const secretJsonPath = path.join(__dirname, 'secret.json');
+  if (fs.existsSync(secretJsonPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(secretJsonPath, 'utf8'));
+      if (parsed && typeof parsed.admin_password === 'string' && parsed.admin_password.trim()) {
+        return parsed.admin_password.trim();
+      }
+    } catch (_) {}
+  }
+  return '';
+}
+
+function verifyPasswordSafe(input, expected) {
+  if (!input || !expected) return false;
+  const a = Buffer.from(String(input), 'utf8');
+  const b = Buffer.from(String(expected), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isValidSession(sid) {
+  if (!sid || !activeSessions.has(sid)) return false;
+  const exp = activeSessions.get(sid);
+  if (Date.now() > exp) {
+    activeSessions.delete(sid);
+    return false;
+  }
+  return true;
+}
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -1146,14 +1182,16 @@ const server = http.createServer((req, res) => {
   const parsedUrl = url.parse(req.url, true);
   let pathname = decodeURI(parsedUrl.pathname);
 
-  // Authentication check
+  // Authentication check (Server-side session only; no token bypass or static cookie)
   const cookies = parseCookies(req);
-  const isLogged = cookies['alhumam_admin'] === '1' || parsedUrl.query.token === 'alhumam2026';
+  const sid = cookies['alhumam_sid'] || '';
+  const isLogged = isValidSession(sid);
 
   // Handle Logout
   if (pathname === '/admin/logout' || (pathname === '/admin/' && parsedUrl.query.action === 'logout')) {
+    if (sid) activeSessions.delete(sid);
     res.writeHead(302, {
-      'Set-Cookie': 'alhumam_admin=0; Max-Age=0; Path=/admin',
+      'Set-Cookie': 'alhumam_sid=; Max-Age=0; Path=/admin; HttpOnly; SameSite=Lax',
       'Location': '/admin/'
     });
     res.end();
@@ -1166,9 +1204,17 @@ const server = http.createServer((req, res) => {
     req.on('data', chunk => { body += chunk.toString(); });
     req.on('end', () => {
       const params = new URLSearchParams(body);
-      if (params.get('login_password') === ADMIN_PASSWORD) {
+      const expectedPassword = getConfiguredAdminPassword();
+      if (!expectedPassword) {
+        res.writeHead(302, { 'Location': '/admin/?error=not_configured' });
+        res.end();
+        return;
+      }
+      if (verifyPasswordSafe(params.get('login_password'), expectedPassword)) {
+        const newSid = crypto.randomBytes(32).toString('hex');
+        activeSessions.set(newSid, Date.now() + SESSION_TTL_MS);
         res.writeHead(302, {
-          'Set-Cookie': 'alhumam_admin=1; Path=/admin; HttpOnly',
+          'Set-Cookie': `alhumam_sid=${newSid}; Path=/admin; HttpOnly; SameSite=Lax`,
           'Location': '/admin/'
         });
         res.end();
@@ -1652,7 +1698,6 @@ const server = http.createServer((req, res) => {
                 <div class="form-group" style="text-align: right; margin-bottom: 20px;">
                     <label for="pwd">كلمة مرور الإدارة:</label>
                     <input type="password" id="pwd" name="login_password" placeholder="أدخل كلمة المرور" required autofocus>
-                    <small style="color: #6c757d; font-size: 0.78rem; margin-top: 4px;">كلمة المرور الافتراضية: <code>alhumam2026</code></small>
                 </div>
                 <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">تسجيل الدخول</button>
             </form>
@@ -2687,6 +2732,6 @@ server.listen(PORT, () => {
   console.log(`=======================================================`);
   console.log(` Al Humam Advanced Contracting — Admin Server Running`);
   console.log(` URL: http://localhost:${PORT}/admin/`);
-  console.log(` Default Password: ${ADMIN_PASSWORD}`);
+  console.log(` Auth: ${getConfiguredAdminPassword() ? 'Configured via env / admin/secret.json' : 'NOT CONFIGURED (set ADMIN_PASSWORD env or admin/secret.json)'}`);
   console.log(`=======================================================`);
 });

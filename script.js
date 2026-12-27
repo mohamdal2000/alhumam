@@ -517,7 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncUrlWithState(serviceTitle) {
         try {
             const pathLower = window.location.pathname.toLowerCase();
-            const isDedicatedServicePage = /service-([a-z0-9_-]+)\.html/i.test(pathLower);
+            const isDedicatedServicePage = /service-([a-z0-9_-]+)(?:\.html)?(?:\/)?$/i.test(pathLower);
 
             if (!isDedicatedServicePage) {
                 if (window.history && window.history.replaceState) {
@@ -907,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dynSection = document.getElementById("dynamic-service-article");
     if (dynSection && window.servicesData) {
         const pathLower = window.location.pathname.toLowerCase();
-        const fileMatch = pathLower.match(/service-([a-z0-9_-]+)\.html/i);
+        const fileMatch = pathLower.match(/service-([a-z0-9_-]+)(?:\.html)?(?:\/)?$/i);
         const fileServiceId = fileMatch ? fileMatch[1] : null;
 
         const pageUrlParams = new URLSearchParams(window.location.search);

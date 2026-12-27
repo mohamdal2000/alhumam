@@ -1,6 +1,13 @@
 node_modules/
+__pycache__/
+*.pyc
 .git/
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Local admin secrets (never commit)
+admin/secret.php
+admin/secret.json
+admin/.env

@@ -37,6 +37,7 @@ if (isset($_SESSION['alhumam_admin_logged']) && $_SESSION['alhumam_admin_logged'
 
 if (!$isAuth) {
     while (ob_get_level()) { ob_end_clean(); }
+    http_response_code(401);
     echo json_encode(['success' => false, 'error' => 'غير مصرح بالدخول (الرجاء تسجيل الدخول أولاً)']);
     exit;
 }
