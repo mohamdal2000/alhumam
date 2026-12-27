@@ -122,9 +122,19 @@
 </IfModule>
 
 # ----------------------------------------------------------
-# Prevent directory listing
+# Prevent directory listing & block secret/env files over HTTP
 # ----------------------------------------------------------
 Options -Indexes
+
+<FilesMatch "^(secret\.(php|json)|\.env(\..*)?)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 # ----------------------------------------------------------
 # Clean & Pretty URLs (Remove .html extension)

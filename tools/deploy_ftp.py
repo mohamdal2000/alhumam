@@ -33,8 +33,8 @@ except Exception:
 
 print(f"Remote base directory: {ftp.pwd()}")
 
-EXCLUDE_DIRS = {'.git', '.github', 'node_modules', '.gemini'}
-EXCLUDE_FILES = {'.gitignore', '.gitattributes', 'README.md', 'plamira-ltd.zip'}
+EXCLUDE_DIRS = {'.git', '.github', 'node_modules', '.gemini', 'tools'}
+EXCLUDE_FILES = {'.gitignore', '.gitattributes', 'README.md', 'plamira-ltd.zip', 'server.js', 'secret.php', 'secret.json', '.env'}
 
 uploaded = 0
 errors = 0
@@ -71,7 +71,7 @@ for root, dirs, files in os.walk('.'):
         ftp.cwd(base_dir)
 
     for file in files:
-        if file in EXCLUDE_FILES or file.endswith('.zip') or file.endswith('.tmp'):
+        if file in EXCLUDE_FILES or file.endswith(('.zip', '.tmp', '.bat', '.md')) or file.startswith('.env'):
             continue
         
         local_path = os.path.join(root, file)
