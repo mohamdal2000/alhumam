@@ -22,11 +22,13 @@ return [
         'charset' => 'utf8mb4',
     ],
 
-    // Email Notification Configuration
+    // Email Notification Configuration (Department Routing)
     'mail' => [
-        'admin_email' => getenv('ADMIN_EMAIL') ?: 'info@alhumam.com.sa',
-        'sender_name' => 'شركة الهمام المتقدمة | Al Humam Advanced',
-        'sender_mail' => 'noreply@alhumam.com.sa',
+        'admin_email'   => getenv('ADMIN_EMAIL') ?: 'info@alhumam.com.sa',
+        'sales_email'   => getenv('SALES_EMAIL') ?: 'sales@alhumam.com.sa',
+        'careers_email' => getenv('CAREERS_EMAIL') ?: 'careers@alhumam.com.sa',
+        'sender_name'   => 'شركة الهمام المتقدمة | Al Humam Advanced',
+        'sender_mail'   => 'noreply@alhumam.com.sa',
     ],
 
     // Security & Anti-Spam Tuning

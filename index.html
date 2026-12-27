@@ -52,7 +52,7 @@
     <noscript>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600&family=Rajdhani:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700;800;900&display=swap">
     </noscript>
-    <link rel="stylesheet" href="style.css?v=14.0">
+    <link rel="stylesheet" href="style.css?v=15.0">
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -102,6 +102,24 @@
       "description": "شركة الهمام المتقدمة للمقاولات: مقاول عام معتمد بالرياض لتنفيذ الأبراج والمباني، الحفر العميق وسند الجوانب SBC 303، التشطيبات الفاخرة، العزل المائي، والكهروميكانيك.",
       "telephone": "+966115077478",
       "email": "info@alhumam.com.sa",
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "email": "sales@alhumam.com.sa",
+          "telephone": "+966115077478",
+          "areaServed": "SA",
+          "availableLanguage": ["Arabic", "English"]
+        },
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "info@alhumam.com.sa",
+          "telephone": "+966115077478",
+          "areaServed": "SA",
+          "availableLanguage": ["Arabic", "English"]
+        }
+      ],
       "priceRange": "$$",
       "address": {
         "@type": "PostalAddress",
@@ -740,11 +758,11 @@
             <div class="careers__content" data-aos="fade-up">
                 <span class="section-tag section-tag--light" data-en="CAREERS & TALENT ACQUISITION" data-ar="التوظيف واستقطاب الكفاءات">التوظيف واستقطاب الكفاءات</span>
                 <h2 class="careers__title" data-en="CONSTRUCT YOUR FUTURE" data-ar="ابنِ مستقبلك المهني">ابنِ مستقبلك المهني</h2>
-                <p class="careers__desc" data-en="At Al Humam Advanced, we take pride in building landmark projects powered by exceptional talent. Please submit your CV via email or connect with our recruitment team directly through our Contact page." data-ar="في شركة الهمام المتقدمة للمقاولات، نفخر ببناء معالم المستقبل بسواعد كفاءاتنا الاستثنائية. يرجى إرسال سيرتك الذاتية عبر البريد الإلكتروني أو التواصل المباشر مع قسم التوظيف عبر صفحة اتصل بنا.">في شركة الهمام المتقدمة للمقاولات، نفخر ببناء معالم المستقبل بسواعد كفاءاتنا الاستثنائية. يرجى إرسال سيرتك الذاتية عبر البريد الإلكتروني أو التواصل المباشر مع قسم التوظيف عبر صفحة اتصل بنا.</p>
+                <p class="careers__desc" data-en="At Al Humam Advanced, we take pride in building landmark projects powered by exceptional talent. Please submit your CV exclusively through our dedicated recruitment email below." data-ar="في شركة الهمام المتقدمة للمقاولات، نفخر ببناء معالم المستقبل بسواعد كفاءاتنا الاستثنائية. يرجى إرسال سيرتك الذاتية حصرياً عبر بريد التوظيف المخصص أدناه.">في شركة الهمام المتقدمة للمقاولات، نفخر ببناء معالم المستقبل بسواعد كفاءاتنا الاستثنائية. يرجى إرسال سيرتك الذاتية حصرياً عبر بريد التوظيف المخصص أدناه.</p>
                 <div class="careers__actions">
-                    <a href="pages/contact.html" class="careers__cta careers__cta--primary" data-en="CONNECT VIA CONTACT PAGE →" data-ar="الانتقال إلى صفحة اتصل بنا ←">الانتقال إلى صفحة اتصل بنا ←</a>
-                    <a href="mailto:careers@alhumam.com.sa?subject=Job%20Application%20-%20Al%20Humam%20Advanced" data-tracking="contact_email_click" class="careers__cta careers__cta--secondary" data-en="SEND CV VIA EMAIL" data-ar="إرسال السيرة الذاتية عبر الإيميل">إرسال السيرة الذاتية عبر الإيميل</a>
+                    <a href="mailto:careers@alhumam.com.sa?subject=Job%20Application%20-%20Al%20Humam%20Advanced" data-tracking="careers_email_click" class="careers__cta careers__cta--primary" data-en="SEND CV TO CAREERS@ALHUMAM.COM.SA →" data-ar="أرسل سيرتك الذاتية لقسم التوظيف ←">أرسل سيرتك الذاتية لقسم التوظيف ←</a>
                 </div>
+                <p class="careers__note" data-en="Job applications are accepted exclusively via careers@alhumam.com.sa — CVs sent via the project inquiry form will not be reviewed." data-ar="تُستقبل طلبات التوظيف والسير الذاتية حصرياً عبر careers@alhumam.com.sa — لا يُنظر في الطلبات المرسلة عبر نموذج المشاريع أو بريد المبيعات.">تُستقبل طلبات التوظيف والسير الذاتية حصرياً عبر <bdi dir="ltr">careers@alhumam.com.sa</bdi> — لا يُنظر في الطلبات المرسلة عبر نموذج المشاريع أو بريد المبيعات.</p>
             </div>
         </div>
 
@@ -800,28 +818,62 @@
                                 <p><a href="tel:+966115077478" data-tracking="contact_phone_click" class="contact__phone" dir="ltr"><bdi>+966115077478</bdi></a></p>
                             </div>
                         </div>
+                        <div class="contact__item contact__item--sales">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <div>
+                                <h4><span data-en="Projects &amp; Sales" data-ar="طلبات تنفيذ الأعمال والمبيعات">طلبات تنفيذ الأعمال والمبيعات</span><span class="contact__dept-badge" data-en="RFQs" data-ar="عروض أسعار">عروض أسعار</span></h4>
+                                <p><a href="mailto:sales@alhumam.com.sa?subject=Project%20Inquiry%20-%20Al%20Humam%20Advanced" data-tracking="sales_email_click" class="contact__email-link contact__email-link--primary"><bdi>sales@alhumam.com.sa</bdi></a></p>
+                            </div>
+                        </div>
                         <div class="contact__item">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                             <div>
-                                <h4 data-en="Email" data-ar="البريد الإلكتروني">البريد الإلكتروني</h4>
-                                <p><a href="mailto:info@alhumam.com.sa" data-tracking="contact_email_click">info@alhumam.com.sa</a></p>
+                                <h4 data-en="General Inquiries" data-ar="الاستفسارات العامة">الاستفسارات العامة</h4>
+                                <p><a href="mailto:info@alhumam.com.sa" data-tracking="info_email_click" class="contact__email-link"><bdi>info@alhumam.com.sa</bdi></a></p>
+                            </div>
+                        </div>
+                        <div class="contact__item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                            <div>
+                                <h4 data-en="Careers &amp; Recruitment" data-ar="التوظيف والموارد البشرية">التوظيف والموارد البشرية</h4>
+                                <p><a href="mailto:careers@alhumam.com.sa?subject=Job%20Application%20-%20Al%20Humam%20Advanced" data-tracking="careers_email_click" class="contact__email-link"><bdi>careers@alhumam.com.sa</bdi></a></p>
+                                <p class="contact__email-note contact__email-note--careers" data-en="For CVs and job applications only — applications sent to sales or info will not be reviewed." data-ar="للسير الذاتية وطلبات التوظيف فقط — لا يُنظر في الطلبات المرسلة لبريد المبيعات أو الاستفسارات العامة.">للسير الذاتية وطلبات التوظيف فقط — لا يُنظر في الطلبات المرسلة لبريد المبيعات أو الاستفسارات العامة.</p>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="contact__form-wrapper" data-aos="fade-left">
-                    <form class="contact__form" action="send.php" method="POST" data-tracking="generate_lead">
+                    <form class="contact__form" action="send.php" method="POST">
                         <!-- Anti-Spam Security Honeypot (Invisible to Humans) -->
                         <div style="display:none !important; visibility:hidden; opacity:0; position:absolute; left:-9999px;" aria-hidden="true">
                             <input type="text" name="b_company_verification" tabindex="-1" autocomplete="off">
                         </div>
                         <input type="hidden" name="form_time" class="js-form-time" value="">
-                        <input type="text" name="name" placeholder="الاسم الكامل" class="form-input" data-en-placeholder="Full Name" data-ar-placeholder="الاسم الكامل" required>
-                        <input type="email" name="email" placeholder="البريد الإلكتروني" class="form-input" data-en-placeholder="Email Address" data-ar-placeholder="البريد الإلكتروني" required>
-                        <input type="tel" name="phone" placeholder="رقم الهاتف" class="form-input" data-en-placeholder="Phone Number" data-ar-placeholder="رقم الهاتف" required>
-                        <input type="text" name="subject" placeholder="الموضوع" class="form-input" data-en-placeholder="Subject" data-ar-placeholder="الموضوع" required>
-                        <textarea name="message" placeholder="رسالتك" class="form-input form-textarea" rows="5" data-en-placeholder="Your Message" data-ar-placeholder="رسالتك" required></textarea>
-                        <button type="submit" class="form-submit" data-en="SEND MESSAGE" data-ar="إرسال الرسالة">إرسال الرسالة</button>
+                        <div class="form-select-wrap">
+                            <select name="inquiry_type" class="form-input form-select js-inquiry-type" aria-label="نوع الطلب" required>
+                                <option value="" disabled selected data-en="-- Select Inquiry Type --" data-ar="-- اختر نوع الطلب --">-- اختر نوع الطلب --</option>
+                                <option value="sales" data-en="Project Execution / RFQ (Sales)" data-ar="طلب تنفيذ مشروع / عرض سعر (المبيعات)">طلب تنفيذ مشروع / عرض سعر (المبيعات)</option>
+                                <option value="info" data-en="General Inquiry" data-ar="استفسار عام">استفسار عام</option>
+                                <option value="careers" data-en="Job Application / Submit CV" data-ar="طلب توظيف / إرسال سيرة ذاتية">طلب توظيف / إرسال سيرة ذاتية</option>
+                            </select>
+                            <svg class="form-select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="careers-redirect-box js-careers-redirect" role="status" aria-live="polite">
+                            <div class="careers-redirect-box__icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                            </div>
+                            <h4 class="careers-redirect-box__title" data-en="Recruitment &amp; CV Submissions" data-ar="تقديم طلبات التوظيف والسير الذاتية">تقديم طلبات التوظيف والسير الذاتية</h4>
+                            <p class="careers-redirect-box__desc" data-en="This form is dedicated to project inquiries and client support. To ensure your application reaches our HR team directly, please email your CV to:" data-ar="هذا النموذج مخصص لطلبات المشاريع والاستفسارات العامة فقط. لضمان وصول طلبك مباشرة إلى قسم الموارد البشرية، يرجى إرسال سيرتك الذاتية إلى البريد التالي:">هذا النموذج مخصص لطلبات المشاريع والاستفسارات العامة فقط. لضمان وصول طلبك مباشرة إلى قسم الموارد البشرية، يرجى إرسال سيرتك الذاتية إلى البريد التالي:</p>
+                            <a href="mailto:careers@alhumam.com.sa?subject=Job%20Application%20-%20Al%20Humam%20Advanced" data-tracking="careers_email_click" class="careers-redirect-box__btn">careers@alhumam.com.sa</a>
+                        </div>
+                        <div class="contact__form-fields js-project-fields">
+                            <input type="text" name="name" placeholder="الاسم الكامل" class="form-input" data-en-placeholder="Full Name" data-ar-placeholder="الاسم الكامل" required>
+                            <input type="email" name="email" placeholder="البريد الإلكتروني" class="form-input" data-en-placeholder="Email Address" data-ar-placeholder="البريد الإلكتروني" required>
+                            <input type="tel" name="phone" placeholder="رقم الهاتف" class="form-input" data-en-placeholder="Phone Number" data-ar-placeholder="رقم الهاتف" required>
+                            <input type="text" name="subject" placeholder="الموضوع" class="form-input" data-en-placeholder="Subject" data-ar-placeholder="الموضوع" required>
+                            <textarea name="message" placeholder="رسالتك" class="form-input form-textarea" rows="5" data-en-placeholder="Your Message" data-ar-placeholder="رسالتك" required></textarea>
+                            <button type="submit" class="form-submit" data-en="SEND MESSAGE" data-ar="إرسال الرسالة">إرسال الرسالة</button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -931,6 +983,6 @@
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
         </svg>
     </button>
-    <script src="script.js?v=14.0" defer></script>
+    <script src="script.js?v=15.0" defer></script>
 </body>
 </html>

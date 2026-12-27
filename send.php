@@ -104,11 +104,21 @@ if (time() - $rateData['first_attempt'] < 3600) {
 @file_put_contents($rateLimitFile, json_encode($rateData), LOCK_EX);
 
 // 8. Strict Data Sanitization & Input Validation
-$rawName    = trim((string)($_POST['name'] ?? ''));
-$rawEmail   = trim((string)($_POST['email'] ?? ''));
-$rawPhone   = trim((string)($_POST['phone'] ?? ''));
-$rawSubject = trim((string)($_POST['subject'] ?? ''));
-$rawMessage = trim((string)($_POST['message'] ?? ''));
+$rawInquiryType = strtolower(trim((string)($_POST['inquiry_type'] ?? 'sales')));
+$rawName        = trim((string)($_POST['name'] ?? ''));
+$rawEmail       = trim((string)($_POST['email'] ?? ''));
+$rawPhone       = trim((string)($_POST['phone'] ?? ''));
+$rawSubject     = trim((string)($_POST['subject'] ?? ''));
+$rawMessage     = trim((string)($_POST['message'] ?? ''));
+
+// Prevent careers applications from flooding sales@/info@ or polluting ad lead DB
+if ($rawInquiryType === 'careers') {
+    $careersEmail = $config['mail']['careers_email'] ?? 'careers@alhumam.com.sa';
+    sendResponse(false, 'تُستقبل طلبات التوظيف والسير الذاتية حصرياً عبر البريد: ' . $careersEmail, 400);
+}
+
+$inquiryType = in_array($rawInquiryType, ['sales', 'info'], true) ? $rawInquiryType : 'sales';
+$deptLabel   = $inquiryType === 'sales' ? 'مبيعات ومشاريع' : 'استفسار عام';
 
 // Prevent Email Header Injection (CRLF attacks)
 if (preg_match("/[\r\n]/", $rawName) || preg_match("/[\r\n]/", $rawEmail) || preg_match("/[\r\n]/", $rawSubject)) {
@@ -121,6 +131,7 @@ $email   = filter_var($rawEmail, FILTER_SANITIZE_EMAIL);
 $phone   = htmlspecialchars(strip_tags($rawPhone), ENT_QUOTES, 'UTF-8');
 $subject = htmlspecialchars(strip_tags($rawSubject), ENT_QUOTES, 'UTF-8');
 $message = htmlspecialchars(strip_tags($rawMessage), ENT_QUOTES, 'UTF-8');
+$taggedSubject = '[' . $deptLabel . '] ' . $subject;
 
 // Field Validation
 if (empty($name) || mb_strlen($name) < 2 || mb_strlen($name) > 100) {
@@ -181,7 +192,7 @@ if (!empty($config['security']['enable_db_logging'])) {
             ':name'       => $name,
             ':email'      => $email,
             ':phone'      => $phone,
-            ':subject'    => $subject,
+            ':subject'    => $taggedSubject,
             ':message'    => $message,
             ':ip'         => $clientIp,
             ':ua'         => $clientUa,
@@ -194,19 +205,25 @@ if (!empty($config['security']['enable_db_logging'])) {
     }
 }
 
-// 10. Enterprise Mail Notification Dispatch (RFC-Compliant MIME Headers)
-$adminEmail = $config['mail']['admin_email'] ?? 'info@alhumam.com.sa';
-$emailSubject = "=?UTF-8?B?" . base64_encode("طلب استشارة ومشروع جديد: " . $subject) . "?=";
+// 10. Enterprise Mail Notification Dispatch (Department-Based Routing)
+$salesEmail   = $config['mail']['sales_email'] ?? 'sales@alhumam.com.sa';
+$infoEmail    = $config['mail']['admin_email'] ?? 'info@alhumam.com.sa';
+$targetEmail  = ($inquiryType === 'sales') ? $salesEmail : $infoEmail;
+$subjectPrefix = ($inquiryType === 'sales')
+    ? 'طلب تنفيذ مشروع / عرض سعر جديد: '
+    : 'استفسار عام جديد: ';
+$emailSubject = "=?UTF-8?B?" . base64_encode($subjectPrefix . $subject) . "?=";
 
-$emailBody = "شركة الهمام المتقدمة للمقاولات — إشعار استفسار جديد عبر البوابة الرقمية\n";
+$emailBody = "شركة الهمام المتقدمة للمقاولات — إشعار رسالة جديدة عبر البوابة الرقمية\n";
 $emailBody .= "==================================================================\n\n";
+$emailBody .= "🏷️ القسم المختص: " . $deptLabel . "\n";
 $emailBody .= "👤 الاسم: " . $name . "\n";
 $emailBody .= "✉️ البريد الإلكتروني: " . $email . "\n";
 $emailBody .= "📞 رقم الهاتف: " . ($phone ?: 'غير محدد') . "\n";
 $emailBody .= "📋 الموضوع: " . $subject . "\n";
 $emailBody .= "🌐 عنوان IP: " . $clientIp . "\n";
 $emailBody .= "⏰ وقت الإرسال: " . $createdAt . " (توقيت الرياض)\n\n";
-$emailBody .= "📝 نص الرسالة والتفاصيل الإنشائية:\n";
+$emailBody .= "📝 نص الرسالة والتفاصيل:\n";
 $emailBody .= "------------------------------------------------------------------\n";
 $emailBody .= $message . "\n\n";
 $emailBody .= "==================================================================\n";
@@ -218,12 +235,15 @@ $headers = [
     'Content-Transfer-Encoding: 8bit',
     'From: ' . $config['mail']['sender_name'] . ' <' . $config['mail']['sender_mail'] . '>',
     'Reply-To: ' . $name . ' <' . $email . '>',
-    'X-Mailer: AlHumam-Secure-Engine/3.0',
+    'X-Mailer: AlHumam-Secure-Engine/3.1',
     'X-Priority: 1 (Highest)',
     'X-MSMail-Priority: High'
 ];
 
-@mail($adminEmail, $emailSubject, $emailBody, implode("\r\n", $headers));
+@mail($targetEmail, $emailSubject, $emailBody, implode("\r\n", $headers));
 
 // 11. Final Dispatch
-sendResponse(true, 'تم استلام طلبك ورسالتك بنجاح. سيتواصل معك أحد مهندسينا خلال وقت وجيز.');
+$successMsg = ($inquiryType === 'sales')
+    ? 'تم استلام طلب مشروعك بنجاح وتوجيهه إلى فريق المبيعات والمشاريع. سيتواصل معك أحد مهندسينا قريباً.'
+    : 'تم استلام استفسارك بنجاح وتوجيهه إلى الإدارة المختصة. شكراً لتواصلك معنا.';
+sendResponse(true, $successMsg);

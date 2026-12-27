@@ -57,10 +57,34 @@ document.addEventListener('DOMContentLoaded', () => {
             window.dataLayer.push(payload);
         }, true);
 
-        // 4. Form Submit Delegation
+        // 4. Form Submit Delegation (Smart Department Routing — Protects Google Ads from CV leads)
         document.addEventListener("submit", (e) => {
-            const form = e.target.closest("form[data-tracking]");
+            const form = e.target.closest("form.contact__form, form[data-tracking]");
             if (!form) return;
+
+            if (form.classList.contains("contact__form")) {
+                const inquirySelect = form.querySelector(".js-inquiry-type");
+                const inquiryType = inquirySelect ? inquirySelect.value : "sales";
+
+                // Block careers submissions through project contact form & never fire generate_lead
+                if (inquiryType === "careers") {
+                    e.preventDefault();
+                    return;
+                }
+
+                // Only project execution / sales RFQs fire generate_lead for Google Ads optimization
+                const eventName = inquiryType === "sales" ? "generate_lead" : "general_inquiry";
+                window.dataLayer.push({
+                    event: eventName,
+                    interaction_type: "form_submit",
+                    inquiry_department: inquiryType || "sales",
+                    form_id: form.id || "contact_form",
+                    page_language: pageLang,
+                    page_location: pageUrl,
+                    timestamp: new Date().toISOString()
+                });
+                return;
+            }
 
             const trackingEvent = form.getAttribute("data-tracking");
             window.dataLayer.push({
@@ -1797,12 +1821,56 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 /* ==========================================
-   CONTACT FORM SECURITY & TIME STAMPING
+   CONTACT FORM SECURITY, TIME STAMPING & SMART DEPARTMENT ROUTING
    ========================================== */
 document.addEventListener("DOMContentLoaded", () => {
     // Populate anti-spam time-gate
     document.querySelectorAll(".js-form-time").forEach(el => {
         el.value = Math.floor(Date.now() / 1000);
+    });
+
+    // Smart Department Routing inside Contact Forms
+    document.querySelectorAll(".contact__form").forEach(form => {
+        const select = form.querySelector(".js-inquiry-type");
+        const projectFields = form.querySelector(".js-project-fields");
+        const careersBox = form.querySelector(".js-careers-redirect");
+        const submitBtn = form.querySelector(".form-submit");
+        if (!select || !projectFields || !careersBox) return;
+
+        const isEn = document.documentElement.lang === "en" ||
+                     window.location.pathname.toLowerCase().includes("/en/");
+        const reqInputs = Array.from(projectFields.querySelectorAll("input[required], textarea[required]"));
+
+        function updateRoutingState() {
+            const val = select.value;
+            if (val === "careers") {
+                projectFields.classList.add("is-hidden");
+                careersBox.classList.add("is-visible");
+                reqInputs.forEach(inp => { inp.required = false; });
+                if (window.dataLayer) {
+                    window.dataLayer.push({
+                        event: "careers_form_redirect_shown",
+                        page_language: isEn ? "en" : "ar"
+                    });
+                }
+            } else {
+                projectFields.classList.remove("is-hidden");
+                careersBox.classList.remove("is-visible");
+                reqInputs.forEach(inp => { inp.required = true; });
+                if (submitBtn) {
+                    if (val === "sales") {
+                        submitBtn.textContent = isEn ? "SEND PROJECT REQUEST TO SALES" : "إرسال طلب المشروع للمبيعات";
+                    } else if (val === "info") {
+                        submitBtn.textContent = isEn ? "SEND GENERAL INQUIRY" : "إرسال الاستفسار العام";
+                    } else {
+                        submitBtn.textContent = isEn ? "SEND MESSAGE" : "إرسال الرسالة";
+                    }
+                }
+            }
+        }
+
+        select.addEventListener("change", updateRoutingState);
+        updateRoutingState();
     });
 
     // Check URL parameters for submission status toast
