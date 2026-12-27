@@ -1873,6 +1873,53 @@ document.addEventListener("DOMContentLoaded", () => {
         updateRoutingState();
     });
 
+    // Copy Careers Email with gentle confirmation toast (avoids confusing browser mailto: popups)
+    document.addEventListener("click", (e) => {
+        const mailLink = e.target.closest('a[href^="mailto:careers@alhumam.com.sa"]');
+        if (!mailLink) return;
+
+        e.preventDefault();
+        const emailAddr = "careers@alhumam.com.sa";
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(emailAddr).catch(() => {});
+        } else {
+            const tmp = document.createElement("textarea");
+            tmp.value = emailAddr;
+            tmp.style.position = "fixed";
+            tmp.style.opacity = "0";
+            document.body.appendChild(tmp);
+            tmp.select();
+            try { document.execCommand("copy"); } catch (_) {}
+            document.body.removeChild(tmp);
+        }
+
+        const host = mailLink.closest(".careers__content, .careers-redirect-box") || mailLink.parentElement;
+        if (!host) return;
+
+        const isEn = document.documentElement.lang === "en" ||
+                     window.location.pathname.toLowerCase().includes("/en/");
+
+        let toast = host.querySelector(".email-copy-toast");
+        if (!toast) {
+            toast = document.createElement("div");
+            toast.className = "email-copy-toast";
+            toast.setAttribute("role", "status");
+            toast.setAttribute("aria-live", "polite");
+            const note = host.querySelector(".careers__note");
+            if (note) {
+                host.insertBefore(toast, note);
+            } else {
+                host.appendChild(toast);
+            }
+        }
+
+        toast.innerHTML = isEn
+            ? `✓ Email copied: <bdi dir="ltr">${emailAddr}</bdi> — paste it in your preferred email to send your CV`
+            : `✓ تم نسخ البريد: <bdi dir="ltr">${emailAddr}</bdi> — يمكنك لصقه الآن في بريدك المفضل لإرسال سيرتك الذاتية`;
+        toast.classList.add("is-visible");
+    });
+
     // Check URL parameters for submission status toast
     const params = new URLSearchParams(window.location.search);
     if (params.get("status") === "success") {

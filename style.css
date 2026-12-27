@@ -2458,6 +2458,28 @@ html[data-theme="light"] .careers-redirect-box {
 html[data-theme="light"] .careers-redirect-box__btn:hover {
     color: #8f6828 !important;
 }
+.email-copy-toast {
+    display: none;
+    margin: 14px auto 0;
+    padding: 9px 18px;
+    max-width: fit-content;
+    border-radius: 999px;
+    background: rgba(200, 164, 90, 0.14);
+    border: 1px solid rgba(200, 164, 90, 0.45);
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    text-align: center;
+}
+.email-copy-toast.is-visible {
+    display: inline-block;
+    animation: fadeInUp 0.25s ease;
+}
+html[data-theme="light"] .email-copy-toast {
+    background: rgba(184, 137, 63, 0.14);
+    border-color: rgba(184, 137, 63, 0.5);
+    color: #1a1a1a;
+}
 
 /* ==========================================
    FOOTER — Professional Balanced Typography & Spacing
