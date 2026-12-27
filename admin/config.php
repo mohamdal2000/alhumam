@@ -31,8 +31,27 @@ if (!function_exists('str_contains')) {
     }
 }
 
-// Security: Change this password to whatever you like
-define('ADMIN_PASSWORD', 'alhumam2026');
+// Security: Load hashed admin password from environment or git-ignored admin/secret.php
+$secretFile = __DIR__ . '/secret.php';
+$configuredHash = getenv('ADMIN_PASSWORD_HASH') ?: '';
+if (empty($configuredHash) && file_exists($secretFile)) {
+    $loadedSecret = require $secretFile;
+    if (is_array($loadedSecret) && !empty($loadedSecret['password_hash'])) {
+        $configuredHash = (string)$loadedSecret['password_hash'];
+    } elseif (defined('ADMIN_PASSWORD_HASH')) {
+        $configuredHash = (string)ADMIN_PASSWORD_HASH;
+    }
+}
+if (!defined('ADMIN_PASSWORD_HASH')) {
+    define('ADMIN_PASSWORD_HASH', $configuredHash);
+}
+
+function verifyAdminPassword($inputPassword) {
+    if (empty(ADMIN_PASSWORD_HASH) || !is_string($inputPassword) || $inputPassword === '') {
+        return false;
+    }
+    return password_verify($inputPassword, ADMIN_PASSWORD_HASH);
+}
 
 // Root paths relative to /admin/
 define('ROOT_DIR', dirname(__DIR__));

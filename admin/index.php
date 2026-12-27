@@ -56,7 +56,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'logout') {
 // Handle Login
 $login_error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_password'])) {
-    if ($_POST['login_password'] === ADMIN_PASSWORD) {
+    if (empty(ADMIN_PASSWORD_HASH)) {
+        $login_error = 'لم يتم إعداد كلمة المرور على الخادم بعد (يرجى ضبط ADMIN_PASSWORD_HASH أو ملف admin/secret.php).';
+    } elseif (verifyAdminPassword($_POST['login_password'])) {
+        @session_regenerate_id(true);
         $_SESSION['alhumam_admin_logged'] = true;
         header('Location: index.php');
         exit;
