@@ -138,5 +138,5 @@ try:
 except Exception:
     ftp.close()
 
-if errors > 0 and uploaded == 0:
+if errors > 0:
     sys.exit(1)

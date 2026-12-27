@@ -126,7 +126,7 @@
 # ----------------------------------------------------------
 Options -Indexes
 
-<FilesMatch "^(secret\.(php|json)|\.env(\..*)?)$">
+<FilesMatch "^(secret\.(php|json)|\.env(\..*)?|\.deploy_manifest\.json)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
