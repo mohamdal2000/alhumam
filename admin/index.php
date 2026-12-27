@@ -223,7 +223,6 @@ if ($is_editing) {
                 <div class="form-group" style="text-align: right; margin-bottom: 20px;">
                     <label for="pwd">كلمة مرور الإدارة:</label>
                     <input type="password" id="pwd" name="login_password" placeholder="أدخل كلمة المرور" required autofocus>
-                    <small style="color: #6c757d; font-size: 0.78rem; margin-top: 4px;">كلمة المرور الافتراضية: <code>alhumam2026</code></small>
                 </div>
                 <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">تسجيل الدخول</button>
             </form>
