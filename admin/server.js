@@ -20,10 +20,37 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
+const crypto = require('crypto');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname, '..');
-const ADMIN_PASSWORD = 'alhumam2026';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SESSION_COOKIE = 'alhumam_session';
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const activeSessions = new Map();
+
+function createSession() {
+  const token = crypto.randomBytes(32).toString('hex');
+  activeSessions.set(token, Date.now() + SESSION_TTL_MS);
+  return token;
+}
+
+function isValidSession(token) {
+  if (!token || !activeSessions.has(token)) return false;
+  if (Date.now() > activeSessions.get(token)) {
+    activeSessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+function verifyPassword(input) {
+  if (!ADMIN_PASSWORD || typeof input !== 'string') return false;
+  const a = Buffer.from(input, 'utf8');
+  const b = Buffer.from(ADMIN_PASSWORD, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -1146,14 +1173,16 @@ const server = http.createServer((req, res) => {
   const parsedUrl = url.parse(req.url, true);
   let pathname = decodeURI(parsedUrl.pathname);
 
-  // Authentication check
+  // Authentication check (server-side session only; no ?token= bypass)
   const cookies = parseCookies(req);
-  const isLogged = cookies['alhumam_admin'] === '1' || parsedUrl.query.token === 'alhumam2026';
+  const sessionToken = cookies[SESSION_COOKIE] || '';
+  const isLogged = isValidSession(sessionToken);
 
   // Handle Logout
   if (pathname === '/admin/logout' || (pathname === '/admin/' && parsedUrl.query.action === 'logout')) {
+    if (sessionToken) activeSessions.delete(sessionToken);
     res.writeHead(302, {
-      'Set-Cookie': 'alhumam_admin=0; Max-Age=0; Path=/admin',
+      'Set-Cookie': `${SESSION_COOKIE}=; Max-Age=0; Path=/admin; HttpOnly; SameSite=Strict`,
       'Location': '/admin/'
     });
     res.end();
@@ -1166,9 +1195,10 @@ const server = http.createServer((req, res) => {
     req.on('data', chunk => { body += chunk.toString(); });
     req.on('end', () => {
       const params = new URLSearchParams(body);
-      if (params.get('login_password') === ADMIN_PASSWORD) {
+      if (verifyPassword(params.get('login_password') || '')) {
+        const newToken = createSession();
         res.writeHead(302, {
-          'Set-Cookie': 'alhumam_admin=1; Path=/admin; HttpOnly',
+          'Set-Cookie': `${SESSION_COOKIE}=${newToken}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=86400`,
           'Location': '/admin/'
         });
         res.end();
@@ -2687,6 +2717,6 @@ server.listen(PORT, () => {
   console.log(`=======================================================`);
   console.log(` Al Humam Advanced Contracting — Admin Server Running`);
   console.log(` URL: http://localhost:${PORT}/admin/`);
-  console.log(` Default Password: ${ADMIN_PASSWORD}`);
+  console.log(ADMIN_PASSWORD ? ` Auth: ADMIN_PASSWORD loaded from environment.` : ` WARNING: ADMIN_PASSWORD env var is not set; login is disabled until set.`);
   console.log(`=======================================================`);
 });

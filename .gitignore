@@ -4,3 +4,6 @@ node_modules/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Local admin secrets (never commit)
+admin/secret.php
