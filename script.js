@@ -1873,42 +1873,6 @@ document.addEventListener("DOMContentLoaded", () => {
         updateRoutingState();
     });
 
-    // Dual Mailto Fallback: keep native mailto:, copy email, and offer direct Gmail link if no desktop mail app is set
-    document.addEventListener("click", (e) => {
-        const mailLink = e.target.closest('a[href^="mailto:careers@alhumam.com.sa"]');
-        if (!mailLink) return;
-
-        const emailAddr = "careers@alhumam.com.sa";
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(emailAddr).catch(() => {});
-        }
-
-        const host = mailLink.closest(".careers__content, .careers-redirect-box") || mailLink.parentElement;
-        if (!host) return;
-
-        const isEn = document.documentElement.lang === "en" ||
-                     window.location.pathname.toLowerCase().includes("/en/");
-        const gmailUrl = "https://mail.google.com/mail/?view=cm&to=careers@alhumam.com.sa&su=Job%20Application%20-%20Al%20Humam%20Advanced";
-
-        let toast = host.querySelector(".mailto-fallback-toast");
-        if (!toast) {
-            toast = document.createElement("div");
-            toast.className = "mailto-fallback-toast";
-            toast.setAttribute("role", "status");
-            const note = host.querySelector(".careers__note");
-            if (note) {
-                host.insertBefore(toast, note);
-            } else {
-                host.appendChild(toast);
-            }
-        }
-
-        toast.innerHTML = isEn
-            ? `✓ Copied <bdi dir="ltr">${emailAddr}</bdi> — if no mail app opened, <a href="${gmailUrl}" target="_blank" rel="noopener noreferrer">open Gmail directly ↗</a>`
-            : `✓ تم نسخ البريد <bdi dir="ltr">${emailAddr}</bdi> — إذا لم يُفتح تطبيق البريد تلقائياً، <a href="${gmailUrl}" target="_blank" rel="noopener noreferrer">افتح Gmail مباشرة ↗</a>`;
-        toast.classList.add("is-visible");
-    });
-
     // Check URL parameters for submission status toast
     const params = new URLSearchParams(window.location.search);
     if (params.get("status") === "success") {
